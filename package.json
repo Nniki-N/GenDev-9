@@ -1,0 +1,20 @@
+{
+  "name": "check24-mcp",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "start": "npm run build && concurrently -n hotels,flights,simcards -k \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\" && npm start -w proxy",
+    "dev": "concurrently -n hotels,flights,simcards,proxy -k \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\" \"sleep 3 && npm start -w proxy\""
+  },
+  "workspaces": [
+    "verticals/hotels",
+    "verticals/flights",
+    "verticals/simcards",
+    "proxy"
+  ],
+  "devDependencies": {
+    "concurrently": "9.2.1"
+  }
+}
