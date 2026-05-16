@@ -1,0 +1,12 @@
+{
+    "name": "@mcp/shared",
+    "version": "1.0.0",
+    "type": "module",
+    "main": "./src/mcpBootstrap.ts",
+    "scripts": {
+        "build": "echo 'Shared library requires no independent build step.'"
+    },
+    "exports": {
+        ".": "./src/mcpBootstrap.ts"
+    }
+}
