@@ -6,7 +6,7 @@ import {
     CallToolRequestSchema,
     type CallToolResult,
 } from "@modelcontextprotocol/sdk/types.js";
-import { PROXY_VERSION, loadVerticalConfigs } from "./config.js";
+import { PROXY_NAME, PROXY_VERSION, loadVerticalConfigs } from "./config.js";
 import { ToolRegistry } from "./registry.js";
 import { HealthMonitor } from "./health.js";
 
@@ -16,10 +16,12 @@ const MCP_PATH = "/mcp";
 const registry = new ToolRegistry();
 const healthMonitor = new HealthMonitor(registry, 30000);
 
-async function createProxyMcpServer(scopeVertical?: string): Promise<McpServer> {
+async function createProxyMcpServer(
+    scopeVertical?: string,
+): Promise<McpServer> {
     const mcpServer = new McpServer(
-        { name: "check24-proxy", version: PROXY_VERSION },
-        { capabilities: { tools: {} } }
+        { name: PROXY_NAME, version: PROXY_VERSION },
+        { capabilities: { tools: {} } },
     );
 
     mcpServer.server.setRequestHandler(ListToolsRequestSchema, async () => {
@@ -35,16 +37,19 @@ async function createProxyMcpServer(scopeVertical?: string): Promise<McpServer> 
         return { tools };
     });
 
-    mcpServer.server.setRequestHandler(CallToolRequestSchema, async (request) => {
-        const { name: proxiedName, arguments: args = {} } = request.params;
+    mcpServer.server.setRequestHandler(
+        CallToolRequestSchema,
+        async (request) => {
+            const { name: proxiedName, arguments: args = {} } = request.params;
 
-        const result = await registry.callTool(
-            proxiedName,
-            args as Record<string, unknown>
-        );
+            const result = await registry.callTool(
+                proxiedName,
+                args as Record<string, unknown>,
+            );
 
-        return result as CallToolResult;
-    });
+            return result as CallToolResult;
+        },
+    );
 
     return mcpServer;
 }
@@ -70,7 +75,15 @@ const httpServer = createServer(async (req, res) => {
 
     if (url.pathname === "/api/health") {
         res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify(healthMonitor.getHealth(PROXY_VERSION), null, 2));
+        res.end(
+            JSON.stringify(healthMonitor.getHealth(PROXY_VERSION), null, 2),
+        );
+        return;
+    }
+
+    if (url.pathname === "/api/versions") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(registry.getVersionsReport(), null, 2));
         return;
     }
 
@@ -147,17 +160,24 @@ async function main() {
         await registry.connectVerticals(configs);
 
         const stats = registry.getConnectionStats();
+        const statusLine =
+            stats.disabled > 0
+                ? `${stats.connected}/${stats.total} connected, ${stats.disabled} disabled`
+                : `${stats.connected}/${stats.total} connected`;
+
         console.log(
-            `[proxy] ready — ${stats.connected}/${stats.total} verticals connected, ${stats.tools} tools`
+            `[proxy] ready: ${statusLine}, ${stats.tools} tools available`,
         );
 
         healthMonitor.start();
 
+        // prettier-ignore
         httpServer.listen(PORT, () => {
             console.log(`[proxy] listening on http://localhost:${PORT}`);
             console.log(`       MCP (all):    http://localhost:${PORT}/mcp`);
             console.log(`       MCP (scoped): http://localhost:${PORT}/mcp/scope/hotels`);
             console.log(`       Health:       http://localhost:${PORT}/api/health`);
+            console.log(`       Versions:     http://localhost:${PORT}/api/versions`);
             console.log(`       Feedback:     http://localhost:${PORT}/api/feedback`);
         });
 

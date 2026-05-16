@@ -3,8 +3,15 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { VerticalConfig } from "./config.js";
 import { checkConformance } from "./conformance.js";
-import type { FeedbackReport } from "./feedback.js";
-import { createFeedbackBuilder } from "./feedback.js";
+import { createFeedbackBuilder, FeedbackReport } from "./feedback.js";
+import {
+    fetchManifest,
+    checkVersionCompatibility,
+    checkSDKCompatibility,
+    type VersionCompatibility,
+    type SDKCompatibility,
+} from "./versioning.js";
+import { PROXY_NAME, PROXY_SDK_VERSION, PROXY_VERSION } from "./config.js";
 
 export interface AggregatedTool {
     proxiedName: string;
@@ -20,6 +27,18 @@ export interface VerticalConnection {
     client: Client;
     connected: boolean;
     tools: Tool[];
+    disabled: boolean;
+    disableReason?: string;
+    versionCompatibility?: VersionCompatibility;
+    sdkCompatibility?: SDKCompatibility;
+}
+
+export interface VerticalVersionInfo {
+    connected: boolean;
+    disabled: boolean;
+    disableReason?: string;
+    versionCompatibility?: VersionCompatibility;
+    sdkCompatibility?: SDKCompatibility;
 }
 
 export class ToolRegistry {
@@ -29,7 +48,7 @@ export class ToolRegistry {
 
     async connectVerticals(configs: VerticalConfig[]): Promise<void> {
         const results = await Promise.allSettled(
-            configs.map((config) => this.connectVertical(config))
+            configs.map((config) => this.connectVertical(config)),
         );
 
         for (const result of results) {
@@ -40,19 +59,99 @@ export class ToolRegistry {
     }
 
     private async connectVertical(config: VerticalConfig): Promise<void> {
-        console.log(`[registry] connecting to ${config.name} at ${config.url}...`);
+        console.log(
+            `[registry] connecting to ${config.name} at ${config.url}...`,
+        );
 
         const url = new URL(config.url);
         const transport = new StreamableHTTPClientTransport(url);
         const client = new Client({
-            name: "check24-proxy",
-            version: "1.0.0",
+            name: PROXY_NAME,
+            version: PROXY_VERSION,
         });
 
         await client.connect(transport);
 
+        const manifest = await fetchManifest(config.url);
+        let versionCompatibility: VersionCompatibility | undefined;
+        let sdkCompatibility: SDKCompatibility | undefined;
+        let disabled = false;
+        let disableReason: string | undefined;
+
+        if (!manifest) {
+            disabled = true;
+            disableReason = "Could not fetch manifest";
+            console.warn(
+                `[registry] ${config.name}: disabled: could not fetch manifest`,
+            );
+
+            this.connections.set(config.name, {
+                name: config.name,
+                url: config.url,
+                client,
+                connected: false,
+                tools: [],
+                disabled: true,
+                disableReason,
+            });
+
+            return;
+        }
+
+        versionCompatibility = checkVersionCompatibility(
+            manifest,
+            PROXY_VERSION,
+        );
+
+        if (!versionCompatibility.compatible) {
+            disabled = true;
+            disableReason = versionCompatibility.reason ?? undefined;
+            console.warn(
+                `[registry] ${config.name}: disabled: ${disableReason}`,
+            );
+        } else {
+            console.log(
+                `[registry] ${config.name}: proxy version compatible (v${manifest.version})`,
+            );
+        }
+
+        sdkCompatibility = checkSDKCompatibility(
+            manifest.sdkVersion,
+            PROXY_SDK_VERSION,
+        );
+
+        if (!sdkCompatibility.compatible) {
+            disabled = true;
+            disableReason = sdkCompatibility.reason ?? undefined;
+            console.warn(
+                `[registry] ${config.name}: disabled: ${disableReason}`,
+            );
+        } else {
+            console.log(
+                `[registry] ${config.name}: SDK version compatible (SDK ${manifest.sdkVersion})`,
+            );
+        }
+
+        if (disabled) {
+            this.connections.set(config.name, {
+                name: config.name,
+                url: config.url,
+                client,
+                connected: false,
+                tools: [],
+                disabled: true,
+                disableReason,
+                versionCompatibility,
+                sdkCompatibility,
+            });
+
+            return;
+        }
+
         const { tools: rawTools } = await client.listTools();
-        console.log(`[registry] ${config.name}: discovered ${rawTools.length} tools`);
+        console.log(
+            `[registry] ${config.name}: discovered ${rawTools.length} tools`,
+        );
 
         const connection: VerticalConnection = {
             name: config.name,
@@ -60,6 +159,9 @@ export class ToolRegistry {
             client,
             connected: true,
             tools: rawTools,
+            disabled: false,
+            versionCompatibility,
+            sdkCompatibility,
         };
 
         this.connections.set(config.name, connection);
@@ -89,7 +191,7 @@ export class ToolRegistry {
                     .map((i) => i.code)
                     .join(", ");
                 console.warn(
-                    `[registry] ${config.name}/${tool.name}: REJECTED — ${errorCodes}`
+                    `[registry] ${config.name}/${tool.name}: REJECTED: ${errorCodes}`,
                 );
             }
         }
@@ -98,7 +200,7 @@ export class ToolRegistry {
         this.feedbackReports.set(config.name, report);
 
         console.log(
-            `[registry] ${config.name}: ${approved} approved, ${rejected} rejected`
+            `[registry] ${config.name}: ${approved} approved, ${rejected} rejected`,
         );
     }
 
@@ -108,7 +210,7 @@ export class ToolRegistry {
 
     getToolsByVertical(verticalName: string): AggregatedTool[] {
         return this.aggregatedTools.filter(
-            (t) => t.verticalName === verticalName
+            (t) => t.verticalName === verticalName,
         );
     }
 
@@ -118,7 +220,7 @@ export class ToolRegistry {
 
     async callTool(
         proxiedName: string,
-        args: Record<string, unknown>
+        args: Record<string, unknown>,
     ): Promise<CallToolResult> {
         const tool = this.findTool(proxiedName);
 
@@ -126,15 +228,13 @@ export class ToolRegistry {
             return {
                 isError: true,
                 content: [
-                    {
-                        type: "text", text: `Tool not found: ${proxiedName}`
-                    }
+                    { type: "text", text: `Tool not found: ${proxiedName}` },
                 ],
             };
         }
 
         console.log(
-            `[registry] routing ${proxiedName} => ${tool.verticalName}/${tool.originalName}`
+            `[registry] routing ${proxiedName}: ${tool.verticalName}/${tool.originalName}`,
         );
 
         try {
@@ -171,16 +271,44 @@ export class ToolRegistry {
         return new Map(this.connections);
     }
 
-    getConnectionStats(): { total: number; connected: number; tools: number } {
+    getConnectionStats(): {
+        total: number;
+        connected: number;
+        disabled: number;
+        tools: number;
+    } {
         let connected = 0;
+        let disabled = 0;
+
         for (const conn of this.connections.values()) {
-            if (conn.connected) connected++;
+            if (conn.disabled) {
+                disabled++;
+            } else if (conn.connected) {
+                connected++;
+            }
         }
 
         return {
             total: this.connections.size,
             connected,
+            disabled,
             tools: this.aggregatedTools.length,
         };
+    }
+
+    getVersionsReport(): Record<string, VerticalVersionInfo> {
+        const report: Record<string, VerticalVersionInfo> = {};
+
+        for (const [name, conn] of this.connections) {
+            report[name] = {
+                connected: conn.connected,
+                disabled: conn.disabled,
+                disableReason: conn.disableReason,
+                versionCompatibility: conn.versionCompatibility,
+                sdkCompatibility: conn.sdkCompatibility,
+            };
+        }
+
+        return report;
     }
 }
