@@ -52,9 +52,7 @@ export class ToolRegistry {
         await client.connect(transport);
 
         const { tools: rawTools } = await client.listTools();
-        console.log(
-            `[registry] ${config.name}: discovered ${rawTools.length} tools`
-        );
+        console.log(`[registry] ${config.name}: discovered ${rawTools.length} tools`);
 
         const connection: VerticalConnection = {
             name: config.name,
@@ -71,7 +69,7 @@ export class ToolRegistry {
         let rejected = 0;
 
         for (const tool of rawTools) {
-            const { valid, issues } = checkConformance(tool);
+            const { valid, issues } = checkConformance(tool, config.name);
 
             builder.addTool(tool, config.name, valid, issues);
 
@@ -121,12 +119,17 @@ export class ToolRegistry {
     async callTool(
         proxiedName: string,
         args: Record<string, unknown>
-    ): Promise<{ content: Array<{ type: string; text: string }> } | CallToolResult> {
+    ): Promise<CallToolResult> {
         const tool = this.findTool(proxiedName);
 
         if (!tool) {
             return {
-                content: [{ type: "text", text: `Tool not found: ${proxiedName}` }],
+                isError: true,
+                content: [
+                    {
+                        type: "text", text: `Tool not found: ${proxiedName}`
+                    }
+                ],
             };
         }
 
@@ -142,10 +145,10 @@ export class ToolRegistry {
 
             return result as CallToolResult;
         } catch (err) {
-            const message =
-                err instanceof Error ? err.message : String(err);
+            const message = err instanceof Error ? err.message : String(err);
 
             return {
+                isError: true,
                 content: [
                     {
                         type: "text",
@@ -156,9 +159,7 @@ export class ToolRegistry {
         }
     }
 
-    getFeedbackReport(
-        verticalName: string
-    ): FeedbackReport | undefined {
+    getFeedbackReport(verticalName: string): FeedbackReport | undefined {
         return this.feedbackReports.get(verticalName);
     }
 
@@ -170,11 +171,7 @@ export class ToolRegistry {
         return new Map(this.connections);
     }
 
-    getConnectionStats(): {
-        total: number;
-        connected: number;
-        tools: number;
-    } {
+    getConnectionStats(): { total: number; connected: number; tools: number } {
         let connected = 0;
         for (const conn of this.connections.values()) {
             if (conn.connected) connected++;

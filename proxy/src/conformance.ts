@@ -22,7 +22,7 @@ export interface ConformanceResult {
     issues: ConformanceIssue[];
 }
 
-type RuleFn = (tool: Tool) => ConformanceIssue[];
+type RuleFn = (tool: Tool, verticalName: string) => ConformanceIssue[];
 
 const ruleInvalidNameFormat: RuleFn = (tool) => {
     if (!/^[a-zA-Z0-9_]+$/.test(tool.name)) {
@@ -30,19 +30,20 @@ const ruleInvalidNameFormat: RuleFn = (tool) => {
             code: "INVALID_NAME_FORMAT",
             severity: "error",
             message: `Tool name "${tool.name}" contains invalid characters. Only alphanumeric and underscores allowed.`,
-            suggestion: `Use only alphanumeric characters and underscore.`,
+            suggestion: "Use only alphanumeric characters and underscore.",
         }];
     }
     return [];
 };
 
-const ruleNameTooLong: RuleFn = (tool) => {
-    if (tool.name.length > 64) {
+const ruleNameTooLong: RuleFn = (tool, verticalName) => {
+    const proxiedName = `${verticalName}_${tool.name}`;
+    if (proxiedName.length > 64) {
         return [{
             code: "NAME_TOO_LONG",
             severity: "error",
-            message: `Tool name "${tool.name}" is ${tool.name.length} chars. Max is 64.`,
-            suggestion: "Shorten to verb + noun, e.g. searchFlights.",
+            message: `Proxied name "${proxiedName}" is ${proxiedName.length} chars. Max is 64.`,
+            suggestion: "Shorten the tool name so that vertical_toolName stays within 64 characters.",
         }];
     }
     return [];
@@ -91,7 +92,7 @@ const MUTATION_VERBS = [
 
 const ruleUnsafeMissingDestructiveHint: RuleFn = (tool) => {
     const looksDestructive = MUTATION_VERBS.some((v) => tool.name.toLowerCase().includes(v));
-    
+
     if (!looksDestructive) {
         return [];
     }
@@ -118,8 +119,8 @@ const ALL_RULES: RuleFn[] = [
     ruleUnsafeMissingDestructiveHint,
 ];
 
-export function checkConformance(tool: Tool): ConformanceResult {
-    const issues = ALL_RULES.flatMap((rule) => rule(tool));
+export function checkConformance(tool: Tool, verticalName: string): ConformanceResult {
+    const issues = ALL_RULES.flatMap((rule) => rule(tool, verticalName));
 
     return {
         valid: !issues.some((i) => i.severity === "error"),

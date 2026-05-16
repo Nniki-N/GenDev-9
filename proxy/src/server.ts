@@ -17,15 +17,9 @@ const registry = new ToolRegistry();
 const healthMonitor = new HealthMonitor(registry, 30000);
 
 async function createProxyMcpServer(scopeVertical?: string): Promise<McpServer> {
-    const mcpServer = new McpServer({
-        name: "check24-proxy",
-        version: PROXY_VERSION
-    },
-        {
-            capabilities: {
-                tools: {}
-            }
-        }
+    const mcpServer = new McpServer(
+        { name: "check24-proxy", version: PROXY_VERSION },
+        { capabilities: { tools: {} } }
     );
 
     mcpServer.server.setRequestHandler(ListToolsRequestSchema, async () => {
@@ -81,9 +75,7 @@ const httpServer = createServer(async (req, res) => {
     }
 
     if (url.pathname === "/api/feedback") {
-        const reports = Object.fromEntries(
-            registry.getAllFeedbackReports()
-        );
+        const reports = Object.fromEntries(registry.getAllFeedbackReports());
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify(reports, null, 2));
         return;

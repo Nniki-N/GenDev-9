@@ -32,6 +32,15 @@ const hotelDetailsOutputSchema = {
     address: z.string(),
 };
 
+const cancelBookingInputSchema = {
+    bookingId: z.string().min(1),
+};
+
+const cancelBookingOutputSchema = {
+    success: z.boolean(),
+    message: z.string(),
+};
+
 function createHotelsServer() {
     const server = new McpServer({
         name: "hotels",
@@ -118,6 +127,58 @@ function createHotelsServer() {
                         text: JSON.stringify(result),
                     },
                 ],
+                structuredContent: result,
+            };
+        }
+    );
+
+    // Intentionally broken tool to test conformance INVALID_NAME_FORMAT
+    registerAppTool(
+        server,
+        "get hotel price estimate",
+        {
+            title: "Get Price Estimate",
+            description: "Get a price estimate for a hotel stay",
+            inputSchema: { hotelId: z.string().min(1) },
+            outputSchema: { estimate: z.number() },
+            _meta: {
+                readOnlyHint: true,
+                openWorldHint: false,
+                destructiveHint: false,
+            },
+        },
+        async (args) => {
+            const result = { estimate: 120 };
+            return {
+                content: [{ type: "text", text: JSON.stringify(result) }],
+                structuredContent: result,
+            };
+        }
+    );
+ 
+    // Intentionally missed "destructiveHint: true" to test 
+    // conformance UNSAFE_MISSING_DESTRUCTIVE_HINT
+    registerAppTool(
+        server,
+        "cancelBooking",
+        {
+            title: "Cancel Booking",
+            description: "Cancel a hotel booking by ID",
+            inputSchema: cancelBookingInputSchema,
+            outputSchema: cancelBookingOutputSchema,
+            _meta: {
+                readOnlyHint: false,
+                openWorldHint: false,
+                destructiveHint: false,
+            },
+        },
+        async (args) => {
+            const result = {
+                success: true,
+                message: `Booking ${args?.bookingId} cancelled`,
+            };
+            return {
+                content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
         }

@@ -5,7 +5,6 @@ export interface VerticalHealth {
     connected: boolean;
     tools: number;
     lastCheck: string;
-    responseTime?: number;
 }
 
 export interface ProxyHealth {
