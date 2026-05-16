@@ -5,7 +5,13 @@ import packageJson from "../package.json" with { type: "json" };
 
 const port = parseInt(process.env.PORT ?? "3003");
 
-function createSimcardsServer({ name, version }: { name: string; version: string }) {
+function createSimcardsServer({
+    name,
+    version,
+}: {
+    name: string;
+    version: string;
+}) {
     const server = new McpServer({
         name: name,
         version: version,

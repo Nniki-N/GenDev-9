@@ -13,7 +13,7 @@ export const searchHotelsOutputSchema = {
             name: z.string(),
             price: z.number(),
             rating: z.number().optional(),
-        })
+        }),
     ),
 };
 

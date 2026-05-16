@@ -14,7 +14,7 @@ export const searchFlightsOutputSchema = {
             departure: z.string(),
             arrival: z.string(),
             price: z.number(),
-        })
+        }),
     ),
 };
 

@@ -1,12 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
-import { 
-    cancelBookingInputSchema, 
-    cancelBookingOutputSchema, 
-    getHotelDetailsInputSchema, 
-    hotelDetailsOutputSchema, 
-    searchHotelsInputSchema, 
-    searchHotelsOutputSchema 
+import {
+    cancelBookingInputSchema,
+    cancelBookingOutputSchema,
+    getHotelDetailsInputSchema,
+    hotelDetailsOutputSchema,
+    searchHotelsInputSchema,
+    searchHotelsOutputSchema,
 } from "./schemas.js";
 import { z } from "zod";
 
@@ -45,7 +45,7 @@ export function registerHotelsTools(server: McpServer) {
                 content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
-        }
+        },
     );
 
     registerAppTool(
@@ -67,7 +67,9 @@ export function registerHotelsTools(server: McpServer) {
 
             if (!hotelId) {
                 return {
-                    content: [{ type: "text", text: "Missing hotelId parameter" }],
+                    content: [
+                        { type: "text", text: "Missing hotelId parameter" },
+                    ],
                 };
             }
 
@@ -82,7 +84,7 @@ export function registerHotelsTools(server: McpServer) {
                 content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
-        }
+        },
     );
 
     // Intentionally broken tool to test conformance INVALID_NAME_FORMAT
@@ -106,10 +108,10 @@ export function registerHotelsTools(server: McpServer) {
                 content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
-        }
+        },
     );
 
-    // Intentionally missed "destructiveHint: true" to test 
+    // Intentionally missed "destructiveHint: true" to test
     // conformance UNSAFE_MISSING_DESTRUCTIVE_HINT
     registerAppTool(
         server,
@@ -134,6 +136,6 @@ export function registerHotelsTools(server: McpServer) {
                 content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
-        }
+        },
     );
 }

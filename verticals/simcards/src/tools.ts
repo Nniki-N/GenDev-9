@@ -1,12 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
-import { 
-    compareProvidersInputSchema, 
-    compareProvidersOutputSchema, 
-    getTariffDetailsInputSchema, 
-    searchTariffsInputSchema, 
-    searchTariffsOutputSchema, 
-    tariffDetailsOutputSchema 
+import {
+    compareProvidersInputSchema,
+    compareProvidersOutputSchema,
+    getTariffDetailsInputSchema,
+    searchTariffsInputSchema,
+    searchTariffsOutputSchema,
+    tariffDetailsOutputSchema,
 } from "./schemas.js";
 
 export function registerSimcardsTools(server: McpServer) {
@@ -29,13 +29,33 @@ export function registerSimcardsTools(server: McpServer) {
             const maxPrice = args?.maxPrice;
 
             let tariffs = [
-                { id: "t1", provider: "Vodafone", name: "SmartStart M", price: 24.99, dataGB: 10 },
-                { id: "t2", provider: "Telekom", name: "Magenta Mobile S", price: 19.99, dataGB: 5 },
-                { id: "t3", provider: "O2", name: "Free M", price: 17.99, dataGB: 10 },
+                {
+                    id: "t1",
+                    provider: "Vodafone",
+                    name: "SmartStart M",
+                    price: 24.99,
+                    dataGB: 10,
+                },
+                {
+                    id: "t2",
+                    provider: "Telekom",
+                    name: "Magenta Mobile S",
+                    price: 19.99,
+                    dataGB: 5,
+                },
+                {
+                    id: "t3",
+                    provider: "O2",
+                    name: "Free M",
+                    price: 17.99,
+                    dataGB: 10,
+                },
             ];
 
             if (provider) {
-                tariffs = tariffs.filter((t) => t.provider.toLowerCase().includes(provider.toLowerCase()));
+                tariffs = tariffs.filter((t) =>
+                    t.provider.toLowerCase().includes(provider.toLowerCase()),
+                );
             }
 
             if (maxPrice !== undefined) {
@@ -48,7 +68,7 @@ export function registerSimcardsTools(server: McpServer) {
                 content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
-        }
+        },
     );
 
     registerAppTool(
@@ -88,7 +108,7 @@ export function registerSimcardsTools(server: McpServer) {
                 content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
-        }
+        },
     );
 
     registerAppTool(
@@ -125,6 +145,6 @@ export function registerSimcardsTools(server: McpServer) {
                 ],
                 structuredContent: result,
             };
-        }
+        },
     );
 }

@@ -5,7 +5,13 @@ import packageJson from "../package.json" with { type: "json" };
 
 const port = parseInt(process.env.PORT ?? "3002");
 
-function createFlightsServer({ name, version }: { name: string; version: string }) {
+function createFlightsServer({
+    name,
+    version,
+}: {
+    name: string;
+    version: string;
+}) {
     const server = new McpServer({
         name: name,
         version: version,

@@ -1,12 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
-import { 
-    bookFlightInputSchema, 
-    bookFlightOutputSchema, 
-    flightDetailsOutputSchema, 
-    getFlightDetailsInputSchema, 
-    searchFlightsInputSchema, 
-    searchFlightsOutputSchema 
+import {
+    bookFlightInputSchema,
+    bookFlightOutputSchema,
+    flightDetailsOutputSchema,
+    getFlightDetailsInputSchema,
+    searchFlightsInputSchema,
+    searchFlightsOutputSchema,
 } from "./schemas.js";
 
 export function registerFlightsTools(server: McpServer) {
@@ -15,7 +15,8 @@ export function registerFlightsTools(server: McpServer) {
         "searchFlights",
         {
             title: "Search Flights",
-            description: "Search for flights between airports on a specific date",
+            description:
+                "Search for flights between airports on a specific date",
             inputSchema: searchFlightsInputSchema,
             outputSchema: searchFlightsOutputSchema,
             _meta: {
@@ -30,16 +31,28 @@ export function registerFlightsTools(server: McpServer) {
 
             const result = {
                 flights: [
-                    { id: "f1", airline: "Lufthansa", departure, arrival, price: 150 },
-                    { id: "f2", airline: "Ryanair", departure, arrival, price: 80 },
+                    {
+                        id: "f1",
+                        airline: "Lufthansa",
+                        departure,
+                        arrival,
+                        price: 150,
+                    },
+                    {
+                        id: "f2",
+                        airline: "Ryanair",
+                        departure,
+                        arrival,
+                        price: 80,
+                    },
                 ],
             };
 
             return {
-                content: [{ type: "text", text: JSON.stringify(result), },],
+                content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
-        }
+        },
     );
 
     registerAppTool(
@@ -80,7 +93,7 @@ export function registerFlightsTools(server: McpServer) {
                 content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
-        }
+        },
     );
 
     registerAppTool(
@@ -103,7 +116,12 @@ export function registerFlightsTools(server: McpServer) {
 
             if (!flightId || !passengers) {
                 return {
-                    content: [{ type: "text", text: "Missing flightId or passengers" }],
+                    content: [
+                        {
+                            type: "text",
+                            text: "Missing flightId or passengers",
+                        },
+                    ],
                 };
             }
 
@@ -120,6 +138,6 @@ export function registerFlightsTools(server: McpServer) {
                 content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
-        }
+        },
     );
 }

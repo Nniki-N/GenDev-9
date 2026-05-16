@@ -1,22 +1,29 @@
 {
-  "name": "check24-mcp",
-  "version": "1.0.0",
-  "type": "module",
-  "private": true,
-  "scripts": {
-    "build": "npm run build --workspaces",
-    "start": "npm run build && npm run start:all",
-    "start:all": "concurrently -n hotels,flights,simcards,proxy -k \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\" \"sleep 2 && npm start -w proxy\"",
-    "start:verticals": "concurrently -n hotels,flights,simcards -k \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\"",
-    "start:proxy": "npm start -w proxy",
-    "dev": "npm run build && npm run start:all"
-  },
-  "workspaces": [
-    "verticals/*",
-    "proxy"
-  ],
-  "devDependencies": {
-    "@types/node": "^25.8.0",
-    "concurrently": "9.2.1"
-  }
+    "name": "check24-mcp",
+    "version": "1.0.0",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "build": "npm run build --workspaces",
+        "start": "npm run build && npm run start:all",
+        "start:all": "concurrently -n hotels,flights,simcards,proxy -k \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\" \"sleep 2 && npm start -w proxy\"",
+        "start:verticals": "concurrently -n hotels,flights,simcards -k \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\"",
+        "start:proxy": "npm start -w proxy",
+        "format": "prettier . --write",
+        "format:check": "prettier . --check",
+        "dev": "npm run build && npm run start:all"
+    },
+    "workspaces": [
+        "verticals/*",
+        "proxy"
+    ],
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/node": "^25.8.0",
+        "concurrently": "9.2.1",
+        "eslint": "^10.4.0",
+        "globals": "^17.6.0",
+        "prettier": "^3.8.3",
+        "typescript-eslint": "^8.59.3"
+    }
 }

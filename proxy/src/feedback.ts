@@ -18,12 +18,12 @@ export interface FeedbackReport {
     }>;
 }
 
-export interface FeedbackBuilder {
+interface FeedbackBuilder {
     addTool(
         tool: Tool,
         verticalName: string,
         valid: boolean,
-        issues: ConformanceIssue[]
+        issues: ConformanceIssue[],
     ): void;
     build(verticalName: string): FeedbackReport;
 }
@@ -46,7 +46,7 @@ export function createFeedbackBuilder(): FeedbackBuilder {
 
         build(verticalName: string): FeedbackReport {
             const tools = Array.from(toolResults.values()).filter(
-                (r) => r.verticalName === verticalName
+                (r) => r.verticalName === verticalName,
             );
 
             const summary = {
@@ -57,7 +57,9 @@ export function createFeedbackBuilder(): FeedbackBuilder {
             };
 
             const reportTools = tools.map((result) => {
-                const hasWarnings = result.issues.some((i) => i.severity === "warning");
+                const hasWarnings = result.issues.some(
+                    (i) => i.severity === "warning",
+                );
 
                 if (result.valid) {
                     summary.approved++;
@@ -68,7 +70,9 @@ export function createFeedbackBuilder(): FeedbackBuilder {
                     return {
                         originalName: result.tool.name,
                         proxiedName: `${verticalName}_${result.tool.name}`,
-                        status: hasWarnings ? ("approved_with_warnings" as const) : ("approved" as const),
+                        status: hasWarnings
+                            ? ("approved_with_warnings" as const)
+                            : ("approved" as const),
                         issues: result.issues,
                     };
                 } else {

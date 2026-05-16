@@ -1,0 +1,29 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+build
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment files
+.env
+.env.*
+
+# Generated files
+package-lock.json
+
+# OS / editor files
+.DS_Store
+.vscode
+.idea
+
+# Temporary files
+tmp
+temp
+
+# Optional
+*.min.js

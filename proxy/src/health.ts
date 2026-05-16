@@ -1,13 +1,13 @@
 import type { ToolRegistry } from "./registry.js";
 
-export interface VerticalHealth {
+interface VerticalHealth {
     name: string;
     connected: boolean;
     tools: number;
     lastCheck: string;
 }
 
-export interface ProxyHealth {
+interface ProxyHealth {
     proxyVersion: string;
     timestamp: string;
     totalTools: number;
@@ -27,7 +27,7 @@ export class HealthMonitor {
 
     constructor(
         registry: ToolRegistry,
-        private checkIntervalMs: number = 30000
+        private checkIntervalMs: number = 30000,
     ) {
         this.registry = registry;
     }
@@ -78,7 +78,9 @@ export class HealthMonitor {
             warnings += report.summary.warnings;
         }
 
-        const verticals: VerticalHealth[] = Array.from(this.healthCache.values());
+        const verticals: VerticalHealth[] = Array.from(
+            this.healthCache.values(),
+        );
 
         return {
             proxyVersion,

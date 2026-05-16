@@ -13,7 +13,7 @@ export const searchTariffsOutputSchema = {
             name: z.string(),
             price: z.number(),
             dataGB: z.number(),
-        })
+        }),
     ),
 };
 
@@ -41,6 +41,6 @@ export const compareProvidersOutputSchema = {
             provider: z.string(),
             bestPrice: z.number(),
             bestData: z.number(),
-        })
+        }),
     ),
 };

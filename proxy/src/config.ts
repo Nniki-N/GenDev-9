@@ -1,4 +1,16 @@
-export const PROXY_VERSION = "1.0.0";
+import packageJson from "../package.json" with { type: "json" };
+
+const pkg = packageJson as {
+    name: string;
+    version: string;
+    dependencies?: Record<string, string>;
+};
+
+export const PROXY_NAME = pkg.name;
+export const PROXY_VERSION = pkg.version;
+export const PROXY_SDK_VERSION =
+    pkg.dependencies?.["@modelcontextprotocol/sdk"]?.replace(/^\D+/, "") ??
+    "unknown";
 
 export const REGISTRY_REFRESH_INTERVAL_MS = 60_000;
 export const HEALTH_CHECK_INTERVAL_MS = 30_000;
@@ -19,12 +31,15 @@ export function loadVerticalConfigs(): VerticalConfig[] {
         },
         {
             name: "flights",
-            url: process.env.VERTICAL_FLIGHTS_URL ?? "http://localhost:3002/mcp",
+            url:
+                process.env.VERTICAL_FLIGHTS_URL ?? "http://localhost:3002/mcp",
             enabled: process.env.VERTICAL_FLIGHTS_ENABLED !== "false",
         },
         {
             name: "simcards",
-            url: process.env.VERTICAL_SIMCARDS_URL ?? "http://localhost:3003/mcp",
+            url:
+                process.env.VERTICAL_SIMCARDS_URL ??
+                "http://localhost:3003/mcp",
             enabled: process.env.VERTICAL_SIMCARDS_ENABLED !== "false",
         },
     ].filter((v) => v.enabled);
