@@ -34,7 +34,7 @@ export const MOCK_HOTELS: Hotel[] = [
     {
         id: "h1",
         name: "Vier Jahreszeiten Kempinski München",
-        city: "München",
+        city: "Munich",
         pricePerNight: 145,
         currency: "EUR",
         rating: 4.0,
@@ -95,6 +95,68 @@ Bettengröße: King Bett (180 cm x 200 cm)`,
         name: "Leonardo Hotel Munich City Olympiapark",
         city: "Munich",
         pricePerNight: 96,
+        currency: "EUR",
+        rating: 4.5,
+        reviewCount: 185,
+        imageUrl:
+            "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",
+        description: `Das Leonardo Hotel Munich City Olympiapark bietet einen modernen und komfortablen Aufenthalt in einer idealen Lage für Geschäftsreisende und Städtereisende. Die gut ausgestatteten Zimmer sind mit zeitgemäßen Annehmlichkeiten versehen, darunter WLAN und Klimaanlage. Die angenehme Atmosphäre des Hotels sorgt dafür, dass sich Gäste rundum wohlfühlen. Zu den weiteren Annehmlichkeiten zählen eine 24-Stunden-Rezeption, ein Businesscenter, eine Bar sowie Parkmöglichkeiten vor Ort.
+
+Die Zimmer im Leonardo Hotel Munich City Olympiapark bieten verschiedene Optionen, darunter Dusche, eigenes Badezimmer, Flachbild-TV und Satelliten-TV. Einige Zimmer sind zudem mit Klimaanlage und WLAN ausgestattet, um den Aufenthalt so angenehm wie möglich zu gestalten.
+
+Das Hotel ist besonders für Städtereisen geeignet und bietet eine Vielzahl von Annehmlichkeiten. Gäste können die Bar/Lounge nutzen, um den Tag bei einem Drink ausklingen zu lassen. Ein Frühstücksbuffet wird täglich gegen Gebühr angeboten, und die gemütliche Bistro Bar lädt nach einem ereignisreichen Tag zum Entspannen ein.
+
+In der Umgebung des Hotels befinden sich zahlreiche Sehenswürdigkeiten. Der Augustinerkeller und die BMW Welt sind jeweils nur 2 km entfernt und bieten interessante Erlebnisse für Besucher. Für Reisende sind auch der Flughafen München in 28 km Entfernung sowie der Münchner Hauptbahnhof, der nur 2,3 km entfernt ist, gut erreichbar.
+
+Paare schätzen die Lage besonders – sie haben diese mit 8,7 für einen Aufenthalt zu zweit bewertet.
+Beliebte`,
+        amenities: [
+            "24-Stunden-Rezeption",
+            "Wäscheservice",
+            "WLAN im Zimmer",
+            "Businessausstattung",
+            "Klimaanlage",
+            "Bar",
+            "Tee- und Kaffeezubereiter",
+        ],
+        address: "Dachauer Str. 199, 80637 München, Deutschland",
+        rooms: [
+            {
+                type: "Comfort Room",
+                pricePerNight: 96,
+                description: "",
+                features: [
+                    "Partly with balcony/terrace",
+                    "Work Desk",
+                    "Double bed or twin beds",
+                ],
+            },
+            {
+                type: "Superior Room",
+                pricePerNight: 112,
+                description:
+                    "Stylish 22m² room featuring local artwork and premium city soundproofing.",
+                features: [
+                    "Partly with balcony/terrace",
+                    "Work Desk",
+                    "Double bed or twin beds",
+                ],
+            },
+        ],
+        reviews: [
+            {
+                author: "Jonas M.",
+                rating: 4.0,
+                text: "Super cool design elements and helpful staff. Rooms are on the smaller side but perfectly optimized.",
+                date: "2026-03-20",
+            },
+        ],
+    },
+    {
+        id: "h4",
+        name: "Leo Olympiapark Hotel",
+        city: "Munich",
+        pricePerNight: 196,
         currency: "EUR",
         rating: 4.5,
         reviewCount: 185,

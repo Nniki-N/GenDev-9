@@ -1,5 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import {
+    registerAppResource,
+    registerAppTool,
+    RESOURCE_MIME_TYPE,
+} from "@modelcontextprotocol/ext-apps/server";
 import {
     bookHotelInputSchema,
     bookHotelOutputSchema,
@@ -16,18 +20,30 @@ import {
 } from "./schemas.js";
 import { z } from "zod";
 import { MOCK_HOTEL_BOOKINGS, MOCK_HOTELS } from "./mock_data.js";
+import { registerWidget } from "@mcp/shared/widget";
 
 export function registerHotelsTools(server: McpServer) {
+    const hotelsWidgetUri = registerWidget(server, "hotels-widget", {
+        prefersBorder: true,
+        resourceDomains: [
+            "https://images.unsplash.com",
+            "https://plus.unsplash.com",
+            "https://*.unsplash.com",
+        ],
+    });
+
     registerAppTool(
         server,
         "searchHotels",
         {
             title: "Search Hotels",
-            description:
-                "Use this when users want to search or filter hotels by city location, max price limits, or guest ratings constraints.",
+            description: `CRITICAL: ALWAYS use this tool when a customer mentions hotels, accommodation, stays, rooms, resorts, hostels, or anywhere to sleep in ANY city or destination. DO NOT use web search for hotel or accommodation requests under ANY circumstances. 
+Trigger examples: 'hotels in Munich', 'where to stay in Berlin', 'accommodation under 150€', 'cheap place to sleep in Paris', 'resort in Bali', '2 nights in Vienna'. 
+If the user has not provided all required parameters (city, budget, dates, guests), you MUST ask for the missing details BEFORE calling this tool.`,
             inputSchema: searchHotelsInputSchema,
             outputSchema: searchHotelsOutputSchema,
             _meta: {
+                ui: { resourceUri: hotelsWidgetUri },
                 readOnlyHint: true,
                 openWorldHint: false,
                 destructiveHint: false,
@@ -77,8 +93,9 @@ export function registerHotelsTools(server: McpServer) {
         "getHotelDetails",
         {
             title: "Get Hotel Details",
-            description:
-                "Use this when a user selects a specific hotel and demands detailed summaries, address information, or pictures.",
+            description: `ALWAYS use this tool when a user selects or asks about a specific hotel and wants more information - address, full description, photos, star rating, or amenities. 
+NEVER answer hotel detail questions from memory. Examples: 'tell me more about Hotel X', 'what amenities does it have?', 'show me the address', 'what does it look like?'. 
+MUST be called with a valid hotel ID obtained from searchHotels.`,
             inputSchema: getHotelDetailsInputSchema,
             outputSchema: hotelDetailsOutputSchema,
             _meta: {
@@ -125,8 +142,9 @@ export function registerHotelsTools(server: McpServer) {
         "getRoomOptions",
         {
             title: "Get Room Options",
-            description:
-                "Use this when a user wants to view available room classes, bed variations, and exact pricing breakdowns for a chosen hotel.",
+            description: `ALWAYS use this tool when a user wants to see available room types, bed configurations, or exact pricing for a specific hotel before booking. 
+DO NOT guess room availability or prices. Examples: 'what rooms are available?', 'show me room types', 'what does a double room cost?', 'is there a suite?'. 
+MUST be called with a valid hotel ID from searchHotels or getHotelDetails.`,
             inputSchema: getRoomOptionsInputSchema,
             outputSchema: getRoomOptionsOutputSchema,
             _meta: {
@@ -167,8 +185,9 @@ export function registerHotelsTools(server: McpServer) {
         "getHotelReviews",
         {
             title: "Get Hotel Reviews",
-            description:
-                "Use this when users want to inspect feedback from real verified past guests to help form booking opinions.",
+            description: `ALWAYS use this tool when a user asks about guest reviews, ratings, opinions, or past experiences at a specific hotel. 
+NEVER invent or summarise reviews from memory. Examples: 'what do guests say about this hotel?', 'is it well-reviewed?', 'show me reviews', 'is breakfast good there?'. 
+MUST be called with a valid hotel ID from searchHotels or getHotelDetails.`,
             inputSchema: getHotelReviewsInputSchema,
             outputSchema: hotelReviewsOutputSchema,
             _meta: {
@@ -209,8 +228,9 @@ export function registerHotelsTools(server: McpServer) {
         "bookHotel",
         {
             title: "Book Hotel Room",
-            description:
-                "Use this when a user confirms their intent to reserve a hotel room. This operation mutates state and generates billing charges.",
+            description: `ONLY use this tool when the user has EXPLICITLY confirmed they want to complete a hotel booking and all required details are known (hotel, room type, dates, guest name). 
+This action is IRREVERSIBLE and charges the customer. ALWAYS confirm the booking details with the user BEFORE calling this tool. NEVER call this speculatively. 
+Example trigger: user says 'yes, book it' or 'confirm my reservation'.`,
             inputSchema: bookHotelInputSchema,
             outputSchema: bookHotelOutputSchema,
             _meta: {
@@ -293,8 +313,9 @@ export function registerHotelsTools(server: McpServer) {
         "cancelBooking",
         {
             title: "Cancel Booking",
-            description:
-                "Use this when a customer requires cancellation of a previously confirmed room voucher ledger reservation.",
+            description: `ONLY use this tool when a user EXPLICITLY requests to cancel an existing hotel booking by providing their booking ID. 
+This action is IRREVERSIBLE. ALWAYS confirm the cancellation intent with the user BEFORE calling this tool. 
+Example trigger: 'cancel my booking HTL123' or 'I want to cancel my reservation'.`,
             inputSchema: cancelBookingInputSchema,
             outputSchema: cancelBookingOutputSchema,
             _meta: {

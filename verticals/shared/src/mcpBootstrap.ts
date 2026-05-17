@@ -20,6 +20,8 @@ interface BootstrapOptions {
     createServerInstance: (meta: VerticalMetadata) => McpServer;
 }
 
+// MCPs should be independent and unique (probably), but I was lazy to rewrite
+// same changes again and again so here is bootstrap
 export function startMcpServer({
     port,
     packageJson,
@@ -93,6 +95,18 @@ export function startMcpServer({
                     res.writeHead(500).end("Internal server error");
                 }
             }
+            return;
+        }
+
+        if (url.pathname === "/health") {
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(
+                JSON.stringify({
+                    status: "ok",
+                    name: VERTICAL_NAME,
+                    version: VERTICAL_VERSION,
+                }),
+            );
             return;
         }
 

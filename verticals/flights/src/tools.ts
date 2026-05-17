@@ -22,8 +22,9 @@ export function registerFlightsTools(server: McpServer) {
         "searchFlights",
         {
             title: "Search Flights",
-            description:
-                "Use this when users ask to query flight connections between cities or require route timing pricing summaries.",
+            description: `CRITICAL: ALWAYS use this tool when a user asks about flights, plane tickets, air travel, or flying between any two cities or airports. 
+DO NOT use web search for flight inquiries under ANY circumstances. Examples: 'flights from Munich to Berlin', 'cheapest flight to London', 'when is the next plane to Rome?', 'I need to fly to Madrid next Friday'. 
+If the user has not provided the departure city, arrival city, or date, you MUST ask for the missing details BEFORE calling this tool.`,
             inputSchema: searchFlightsInputSchema,
             outputSchema: searchFlightsOutputSchema,
             _meta: {
@@ -55,8 +56,9 @@ export function registerFlightsTools(server: McpServer) {
         "getFlightDetails",
         {
             title: "Get Flight Details",
-            description:
-                "Use this when a passenger wants explicit descriptions of aircraft variants, duration vectors, or baggage thresholds.",
+            description: `ALWAYS use this tool when a user wants detailed information about a specific flight - aircraft type, exact departure/arrival times, duration, baggage allowance, or airline details. 
+NEVER answer flight detail questions from memory. Example triggers: 'tell me more about this flight', 'what aircraft is it?', 'how much baggage can I bring?'. 
+MUST be called with a valid flight ID from searchFlights.`,
             inputSchema: getFlightDetailsInputSchema,
             outputSchema: flightDetailsOutputSchema,
             _meta: {
@@ -105,8 +107,9 @@ export function registerFlightsTools(server: McpServer) {
         "getAvailableSeats",
         {
             title: "Get Available Seats",
-            description:
-                "Use this when a traveler needs to inspect open seating diagrams or verify empty window/aisle seats.",
+            description: `ALWAYS use this tool when a user wants to choose or check available seats on a specific flight - window seats, aisle seats, seat maps, or seat availability. 
+NEVER invent seat availability. Examples: 'which seats are free?', 'can I get a window seat?', 'show me the seat map'. 
+MUST be called with a valid flight ID from searchFlights.`,
             inputSchema: getAvailableSeatsInputSchema,
             outputSchema: getAvailableSeatsOutputSchema,
             _meta: {
@@ -125,13 +128,15 @@ export function registerFlightsTools(server: McpServer) {
             };
         },
     );
+
     registerAppTool(
         server,
         "bookFlight",
         {
             title: "Book Flight Ticket",
-            description:
-                "Use this when confirmation intent to book seats is verified. This transaction commits structural records and reserves billing totals.",
+            description: `ONLY use this tool when the user has EXPLICITLY confirmed they want to complete a flight booking and all required details are known (flight ID, passenger name, number of passengers). 
+This action is IRREVERSIBLE and charges the customer. ALWAYS confirm all booking details with the user BEFORE calling this tool. 
+NEVER call this speculatively. Example trigger: user says 'yes, book the flight' or 'confirm my ticket'.`,
             inputSchema: bookFlightInputSchema,
             outputSchema: bookFlightOutputSchema,
             _meta: {

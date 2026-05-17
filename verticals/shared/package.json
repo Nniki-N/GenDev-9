@@ -7,6 +7,7 @@
         "build": "echo 'Shared library requires no independent build step.'"
     },
     "exports": {
-        ".": "./src/mcpBootstrap.ts"
+        ".": "./src/mcpBootstrap.ts",
+        "./widget": "./src/widget.ts"
     }
 }
