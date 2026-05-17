@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Health Dashboard</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+        <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+        <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+        <script>
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            brand: "#10a37f",
+                            "brand-dark": "#0d8a6b",
+                        },
+                    },
+                },
+            };
+        </script>
+    </head>
+
+    <body class="bg-gray-950 text-gray-100 min-h-screen font-sans antialiased">
+        <div id="root"></div>
+        <script type="text/babel">
+            const { useState, useEffect } = React;
+
+            function StatBox({ label, value, sub }) {
+                return (
+                    <div className="flex flex-col gap-1">
+                        <span className="text-xs text-gray-500 uppercase tracking-wide">
+                            {label}
+                        </span>
+                        <span className="text-2xl font-semibold text-white">
+                            {value}
+                        </span>
+                        {sub && (
+                            <span className="text-xs text-gray-600">{sub}</span>
+                        )}
+                    </div>
+                );
+            }
+
+            function ConformancePill({ count, label, color }) {
+                if (count === 0) return null;
+                return (
+                    <span
+                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${color}`}
+                    >
+                        {count} {label}
+                    </span>
+                );
+            }
+
+            function VerticalCard({ vertical }) {
+                const {
+                    name,
+                    reachable,
+                    latencyMs,
+                    tools,
+                    lastCheck,
+                    error,
+                    conformance,
+                    version,
+                    disabled,
+                    disableReason,
+                } = vertical;
+
+                const lastCheckedLabel = lastCheck
+                    ? new Date(lastCheck).toLocaleTimeString()
+                    : "—";
+
+                const statusLabel = disabled
+                    ? "Disabled"
+                    : reachable
+                      ? "Healthy"
+                      : "Unreachable";
+
+                const statusColor = disabled
+                    ? "text-yellow-400"
+                    : reachable
+                      ? "text-green-400"
+                      : "text-red-400";
+
+                const statusDot = disabled
+                    ? "bg-yellow-400"
+                    : reachable
+                      ? "bg-green-400"
+                      : "bg-red-400";
+
+                return (
+                    <div className="flex flex-col gap-4 py-5">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <span
+                                    className={`w-2 h-2 rounded-full ${statusDot}`}
+                                />
+                                <span className="font-medium text-white capitalize">
+                                    {name}
+                                </span>
+                                {version.verticalVersion && (
+                                    <span className="text-xs text-gray-600">
+                                        v{version.verticalVersion}
+                                    </span>
+                                )}
+                            </div>
+                            <span
+                                className={`text-xs font-medium ${statusColor}`}
+                            >
+                                {statusLabel}
+                            </span>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-4">
+                            <div className="flex flex-col gap-0.5">
+                                <span className="text-xs text-gray-500">
+                                    Latency
+                                </span>
+                                <span className="text-sm text-gray-300">
+                                    {latencyMs !== null
+                                        ? `${latencyMs}ms`
+                                        : "—"}
+                                </span>
+                            </div>
+                            <div className="flex flex-col gap-0.5">
+                                <span className="text-xs text-gray-500">
+                                    Approved tools
+                                </span>
+                                <span className="text-sm text-gray-300">
+                                    {tools}
+                                </span>
+                            </div>
+                            <div className="flex flex-col gap-0.5">
+                                <span className="text-xs text-gray-500">
+                                    Last check
+                                </span>
+                                <span className="text-sm text-gray-300">
+                                    {lastCheckedLabel}
+                                </span>
+                            </div>
+                        </div>
+
+                        {(conformance.rejected > 0 ||
+                            conformance.warnings > 0) && (
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <ConformancePill
+                                    count={conformance.rejected}
+                                    label="rejected"
+                                    color="bg-red-950 text-red-400"
+                                />
+                                <ConformancePill
+                                    count={conformance.warnings}
+                                    label="warnings"
+                                    color="bg-yellow-950 text-yellow-400"
+                                />
+                                <a
+                                    href={`/api/feedback/${name}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-xs text-gray-500 hover:text-gray-300 underline underline-offset-2 transition-colors"
+                                >
+                                    View feedback →
+                                </a>
+                            </div>
+                        )}
+
+                        {!version.compatible && version.reason && (
+                            <span className="text-xs text-yellow-400 font-mono break-all">
+                                ⚠ {version.reason}
+                            </span>
+                        )}
+
+                        {(error || disableReason) && (
+                            <span className="text-xs text-red-400 font-mono break-all">
+                                {disableReason ?? error}
+                            </span>
+                        )}
+                    </div>
+                );
+            }
+
+            function App() {
+                const [health, setHealth] = useState(null);
+                const [error, setError] = useState(null);
+                const [lastFetch, setLastFetch] = useState(null);
+
+                async function fetchHealth() {
+                    try {
+                        const res = await fetch("/api/health");
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        setHealth(await res.json());
+                        setError(null);
+                    } catch (err) {
+                        setError(err.message);
+                    } finally {
+                        setLastFetch(new Date().toLocaleTimeString());
+                    }
+                }
+
+                useEffect(() => {
+                    fetchHealth();
+                    const id = setInterval(fetchHealth, 10000);
+                    return () => clearInterval(id);
+                }, []);
+
+                const onlineCount =
+                    health?.verticals.filter((v) => v.reachable).length ?? 0;
+                const totalCount = health?.verticals.length ?? 0;
+
+                return (
+                    <div className="max-w-3xl mx-auto px-6 py-12 flex flex-col gap-10">
+                        <div className="flex items-end justify-between">
+                            <div className="flex flex-col gap-1">
+                                <h1 className="text-xl font-semibold text-white">
+                                    Health Dashboard
+                                </h1>
+                                {health && (
+                                    <span className="text-sm text-gray-500">
+                                        Proxy v{health.proxyVersion}
+                                    </span>
+                                )}
+                            </div>
+                            {lastFetch && (
+                                <span className="text-xs text-gray-600">
+                                    Updated {lastFetch}
+                                </span>
+                            )}
+                        </div>
+
+                        {error && (
+                            <span className="text-sm text-red-400">
+                                Failed to fetch health data: {error}
+                            </span>
+                        )}
+
+                        {health && (
+                            <>
+                                <div className="flex gap-12">
+                                    <StatBox
+                                        label="Approved tools"
+                                        value={health.feedbackSummary.approved}
+                                        sub={
+                                            health.feedbackSummary.rejected > 0
+                                                ? `${health.feedbackSummary.rejected} rejected`
+                                                : null
+                                        }
+                                    />
+                                    <StatBox
+                                        label="Verticals online"
+                                        value={`${onlineCount} / ${totalCount}`}
+                                    />
+                                    {health.feedbackSummary.warnings > 0 && (
+                                        <StatBox
+                                            label="Warnings"
+                                            value={
+                                                health.feedbackSummary.warnings
+                                            }
+                                        />
+                                    )}
+                                </div>
+
+                                <div className="flex flex-col">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <h2 className="text-xs text-gray-500 uppercase tracking-wide">
+                                            Verticals
+                                        </h2>
+                                        <a
+                                            href="/api/feedback"
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="text-xs text-gray-600 hover:text-gray-400 underline underline-offset-2 transition-colors"
+                                        >
+                                            All feedback reports →
+                                        </a>
+                                    </div>
+                                    <div className="divide-y divide-gray-800">
+                                        {health.verticals.map((v) => (
+                                            <VerticalCard
+                                                key={v.name}
+                                                vertical={v}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="flex gap-8 pt-2 border-t border-gray-800">
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-xs text-gray-500 uppercase tracking-wide">
+                                            Total
+                                        </span>
+                                        <span className="text-sm text-gray-300">
+                                            {health.feedbackSummary.totalTools}{" "}
+                                            tools
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-xs text-gray-500 uppercase tracking-wide">
+                                            Approved
+                                        </span>
+                                        <span className="text-sm text-green-400">
+                                            {health.feedbackSummary.approved}
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-xs text-gray-500 uppercase tracking-wide">
+                                            Rejected
+                                        </span>
+                                        <span
+                                            className={`text-sm ${health.feedbackSummary.rejected > 0 ? "text-red-400" : "text-gray-500"}`}
+                                        >
+                                            {health.feedbackSummary.rejected}
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-xs text-gray-500 uppercase tracking-wide">
+                                            Warnings
+                                        </span>
+                                        <span
+                                            className={`text-sm ${health.feedbackSummary.warnings > 0 ? "text-yellow-400" : "text-gray-500"}`}
+                                        >
+                                            {health.feedbackSummary.warnings}
+                                        </span>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+
+                        {!health && !error && (
+                            <span className="text-sm text-gray-600">
+                                Loading...
+                            </span>
+                        )}
+                    </div>
+                );
+            }
+
+            const root = ReactDOM.createRoot(document.getElementById("root"));
+            root.render(<App />);
+        </script>
+    </body>
+</html>

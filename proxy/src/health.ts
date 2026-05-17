@@ -1,13 +1,28 @@
 import type { ToolRegistry } from "./registry.js";
+import { VERTICAL_TIMEOUT_MS } from "./config.js";
 
-interface VerticalHealth {
+export interface VerticalHealth {
     name: string;
-    connected: boolean;
+    reachable: boolean;
+    latencyMs: number | null;
     tools: number;
     lastCheck: string;
+    error: string | null;
+    conformance: {
+        approved: number;
+        rejected: number;
+        warnings: number;
+    };
+    version: {
+        verticalVersion: string | null;
+        compatible: boolean;
+        reason: string | null;
+    };
+    disabled: boolean;
+    disableReason: string | null;
 }
 
-interface ProxyHealth {
+export interface ProxyHealth {
     proxyVersion: string;
     timestamp: string;
     totalTools: number;
@@ -24,20 +39,19 @@ export class HealthMonitor {
     private registry: ToolRegistry;
     private healthCache: Map<string, VerticalHealth> = new Map();
     private checkInterval: NodeJS.Timeout | null = null;
+    private checkIntervalMs: number;
 
-    constructor(
-        registry: ToolRegistry,
-        private checkIntervalMs: number = 30000,
-    ) {
+    constructor(registry: ToolRegistry, checkIntervalMs: number = 30000) {
         this.registry = registry;
+        this.checkIntervalMs = checkIntervalMs;
     }
 
     start(): void {
-        this.checkInterval = setInterval(() => {
-            this.updateHealthStatus();
-        }, this.checkIntervalMs);
-
         this.updateHealthStatus();
+        this.checkInterval = setInterval(
+            () => this.updateHealthStatus(),
+            this.checkIntervalMs,
+        );
     }
 
     stop(): void {
@@ -51,14 +65,90 @@ export class HealthMonitor {
         const connections = this.registry.getConnections();
 
         for (const [name, conn] of connections) {
-            const health: VerticalHealth = {
-                name,
-                connected: conn.connected,
-                tools: conn.tools.length,
-                lastCheck: new Date().toISOString(),
+            const toolCount = this.registry.getToolsByVertical(name).length;
+            const report = this.registry.getFeedbackReport(name);
+
+            const conformance = {
+                approved: report?.summary.approved ?? 0,
+                rejected: report?.summary.rejected ?? 0,
+                warnings: report?.summary.warnings ?? 0,
             };
 
-            this.healthCache.set(name, health);
+            const versionCompat = conn.versionCompatibility;
+            const version = {
+                verticalVersion: versionCompat?.verticalVersion ?? null,
+                compatible: versionCompat?.compatible ?? false,
+                reason: versionCompat?.reason ?? null,
+            };
+
+            if (conn.disabled) {
+                this.healthCache.set(name, {
+                    name,
+                    reachable: false,
+                    latencyMs: null,
+                    tools: toolCount,
+                    lastCheck: new Date().toISOString(),
+                    error: conn.disableReason ?? "Disabled",
+                    conformance,
+                    version,
+                    disabled: true,
+                    disableReason: conn.disableReason ?? null,
+                });
+                continue;
+            }
+
+            const healthUrl = conn.url.replace(/\/mcp$/, "/health");
+            this.pingVertical(
+                name,
+                healthUrl,
+                toolCount,
+                conformance,
+                version,
+            ).then((health) => this.healthCache.set(name, health));
+        }
+    }
+
+    private async pingVertical(
+        name: string,
+        healthUrl: string,
+        toolCount: number,
+        conformance: VerticalHealth["conformance"],
+        version: VerticalHealth["version"],
+    ): Promise<VerticalHealth> {
+        const start = Date.now();
+
+        try {
+            const response = await fetch(healthUrl, {
+                signal: AbortSignal.timeout(VERTICAL_TIMEOUT_MS),
+            });
+
+            const latencyMs = Date.now() - start;
+
+            return {
+                name,
+                reachable: response.ok,
+                latencyMs,
+                tools: toolCount,
+                lastCheck: new Date().toISOString(),
+                error: response.ok ? null : `HTTP ${response.status}`,
+                conformance,
+                version,
+                disabled: false,
+                disableReason: null,
+            };
+        } catch (err) {
+            return {
+                name,
+                reachable: false,
+                latencyMs: null,
+                tools: toolCount,
+                lastCheck: new Date().toISOString(),
+                error: err instanceof Error ? err.message : String(err),
+                conformance,
+                version,
+                disabled: false,
+                disableReason: null,
+            };
         }
     }
 
@@ -78,21 +168,12 @@ export class HealthMonitor {
             warnings += report.summary.warnings;
         }
 
-        const verticals: VerticalHealth[] = Array.from(
-            this.healthCache.values(),
-        );
-
         return {
             proxyVersion,
             timestamp: new Date().toISOString(),
             totalTools: stats.tools,
-            verticals,
-            feedbackSummary: {
-                totalTools,
-                approved,
-                rejected,
-                warnings,
-            },
+            verticals: Array.from(this.healthCache.values()),
+            feedbackSummary: { totalTools, approved, rejected, warnings },
         };
     }
 

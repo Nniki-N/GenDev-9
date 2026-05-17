@@ -6,8 +6,8 @@
     "scripts": {
         "build": "npm run build --workspaces",
         "start": "npm run build && npm run start:all",
-        "start:all": "concurrently -n hotels,flights,simcards,proxy -k \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\" \"sleep 2 && npm start -w proxy\"",
-        "start:verticals": "concurrently -n hotels,flights,simcards -k \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\"",
+        "start:all": "concurrently -n hotels,flights,simcards,insurance,proxy \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\" \"npm start -w verticals/insurance\" \"sleep 2 && npm start -w proxy\"",
+        "start:verticals": "concurrently -n hotels,flights,simcards,insurance \"npm start -w verticals/hotels\" \"npm start -w verticals/flights\" \"npm start -w verticals/simcards\" \"npm start -w verticals/insurance\"",
         "start:proxy": "npm start -w proxy",
         "format": "prettier . --write",
         "format:check": "prettier . --check",
@@ -25,5 +25,8 @@
         "globals": "^17.6.0",
         "prettier": "^3.8.3",
         "typescript-eslint": "^8.59.3"
+    },
+    "dependencies": {
+        "@openai/apps-sdk-ui": "^0.2.2"
     }
 }

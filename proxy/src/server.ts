@@ -11,7 +11,7 @@ import {
 import { PROXY_NAME, PROXY_VERSION, loadVerticalConfigs } from "./config.js";
 import { ToolRegistry } from "./registry.js";
 import { HealthMonitor } from "./health.js";
-import { serveDashboard } from "./static.js";
+import { serveDashboard } from "./dashboardServer.js";
 
 const PORT = parseInt(process.env.PORT ?? "3000");
 const MCP_PATH = "/mcp";

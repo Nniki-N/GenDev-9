@@ -42,5 +42,12 @@ export function loadVerticalConfigs(): VerticalConfig[] {
                 "http://localhost:3003/mcp",
             enabled: process.env.VERTICAL_SIMCARDS_ENABLED !== "false",
         },
+        {
+            name: "insurance",
+            url:
+                process.env.VERTICAL_INSURANCE_URL ??
+                "http://localhost:3004/mcp",
+            enabled: process.env.VERTICAL_INSURANCE_ENABLED !== "false",
+        },
     ].filter((v) => v.enabled);
 }
