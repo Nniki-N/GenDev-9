@@ -4,11 +4,14 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import {
     ListToolsRequestSchema,
     CallToolRequestSchema,
+    ListResourcesRequestSchema,
+    ReadResourceRequestSchema,
     type CallToolResult,
 } from "@modelcontextprotocol/sdk/types.js";
 import { PROXY_NAME, PROXY_VERSION, loadVerticalConfigs } from "./config.js";
 import { ToolRegistry } from "./registry.js";
 import { HealthMonitor } from "./health.js";
+import { serveDashboard } from "./static.js";
 
 const PORT = parseInt(process.env.PORT ?? "3000");
 const MCP_PATH = "/mcp";
@@ -21,18 +24,30 @@ async function createProxyMcpServer(
 ): Promise<McpServer> {
     const mcpServer = new McpServer(
         { name: PROXY_NAME, version: PROXY_VERSION },
-        { capabilities: { tools: {} } },
+        {
+            capabilities: {
+                tools: {},
+                resources: {},
+            },
+        },
     );
 
     mcpServer.server.setRequestHandler(ListToolsRequestSchema, async () => {
         const tools = registry
             .getTools()
             .filter((t) => !scopeVertical || t.verticalName === scopeVertical)
-            .map((t) => ({
-                name: t.proxiedName,
-                description: `[${t.verticalName}] ${t.definition.description ?? ""}`,
-                inputSchema: t.definition.inputSchema,
-            }));
+            .map((t) => {
+                const def = t.definition;
+                return {
+                    name: t.proxiedName,
+                    description: `[${t.verticalName}] ${def.description ?? ""}`,
+                    inputSchema: def.inputSchema,
+                    ...(def.outputSchema !== undefined && {
+                        outputSchema: def.outputSchema,
+                    }),
+                    ...(def._meta !== undefined && { _meta: def._meta }),
+                };
+            });
 
         return { tools };
     });
@@ -48,6 +63,31 @@ async function createProxyMcpServer(
             );
 
             return result as CallToolResult;
+        },
+    );
+
+    mcpServer.server.setRequestHandler(ListResourcesRequestSchema, async () => {
+        const resources = registry
+            .getResources()
+            .filter((r) => !scopeVertical || r.verticalName === scopeVertical)
+            .map((r) => r.resource);
+
+        return { resources };
+    });
+
+    mcpServer.server.setRequestHandler(
+        ReadResourceRequestSchema,
+        async (request) => {
+            const { uri } = request.params;
+
+            try {
+                const result = await registry.readResource(uri);
+                return result as { contents: unknown[] };
+            } catch (err) {
+                const message =
+                    err instanceof Error ? err.message : String(err);
+                throw new Error(`Failed to read resource "${uri}": ${message}`);
+            }
         },
     );
 
@@ -70,6 +110,11 @@ const httpServer = createServer(async (req, res) => {
             "Access-Control-Expose-Headers": "Mcp-Session-Id",
         });
         res.end();
+        return;
+    }
+
+    if (url.pathname === "/dashboard") {
+        serveDashboard(req, res);
         return;
     }
 
@@ -166,7 +211,7 @@ async function main() {
                 : `${stats.connected}/${stats.total} connected`;
 
         console.log(
-            `[proxy] ready: ${statusLine}, ${stats.tools} tools available`,
+            `[proxy] ready: ${statusLine}, ${stats.tools} tools, ${stats.resources} resources`,
         );
 
         healthMonitor.start();
@@ -176,6 +221,7 @@ async function main() {
             console.log(`[proxy] listening on http://localhost:${PORT}`);
             console.log(`       MCP (all):    http://localhost:${PORT}/mcp`);
             console.log(`       MCP (scoped): http://localhost:${PORT}/mcp/scope/hotels`);
+            console.log(`       Dashboard:    http://localhost:${PORT}/dashboard`);
             console.log(`       Health:       http://localhost:${PORT}/api/health`);
             console.log(`       Versions:     http://localhost:${PORT}/api/versions`);
             console.log(`       Feedback:     http://localhost:${PORT}/api/feedback`);

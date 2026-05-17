@@ -1,4 +1,8 @@
-import type { Tool, CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type {
+    Tool,
+    Resource,
+    CallToolResult,
+} from "@modelcontextprotocol/sdk/types.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { VerticalConfig } from "./config.js";
@@ -21,12 +25,20 @@ export interface AggregatedTool {
     client: Client;
 }
 
+export interface AggregatedResource {
+    uri: string;
+    verticalName: string;
+    resource: Resource;
+    client: Client;
+}
+
 export interface VerticalConnection {
     name: string;
     url: string;
     client: Client;
     connected: boolean;
     tools: Tool[];
+    resources: Resource[];
     disabled: boolean;
     disableReason?: string;
     versionCompatibility?: VersionCompatibility;
@@ -43,6 +55,7 @@ export interface VerticalVersionInfo {
 
 export class ToolRegistry {
     private aggregatedTools: AggregatedTool[] = [];
+    private aggregatedResources: AggregatedResource[] = [];
     private connections: Map<string, VerticalConnection> = new Map();
     private feedbackReports: Map<string, FeedbackReport> = new Map();
 
@@ -91,6 +104,7 @@ export class ToolRegistry {
                 client,
                 connected: false,
                 tools: [],
+                resources: [],
                 disabled: true,
                 disableReason,
             });
@@ -139,6 +153,7 @@ export class ToolRegistry {
                 client,
                 connected: false,
                 tools: [],
+                resources: [],
                 disabled: true,
                 disableReason,
                 versionCompatibility,
@@ -153,18 +168,43 @@ export class ToolRegistry {
             `[registry] ${config.name}: discovered ${rawTools.length} tools`,
         );
 
+        let rawResources: Resource[] = [];
+        try {
+            const resourcesResponse = await client.listResources();
+            rawResources = resourcesResponse.resources ?? [];
+            if (rawResources.length > 0) {
+                console.log(
+                    `[registry] ${config.name}: discovered ${rawResources.length} resource(s)`,
+                );
+            }
+        } catch (err) {
+            console.log(
+                `[registry] ${config.name}: no resources (${err instanceof Error ? err.message : String(err)})`,
+            );
+        }
+
         const connection: VerticalConnection = {
             name: config.name,
             url: config.url,
             client,
             connected: true,
             tools: rawTools,
+            resources: rawResources,
             disabled: false,
             versionCompatibility,
             sdkCompatibility,
         };
 
         this.connections.set(config.name, connection);
+
+        for (const resource of rawResources) {
+            this.aggregatedResources.push({
+                uri: resource.uri,
+                verticalName: config.name,
+                resource,
+                client,
+            });
+        }
 
         const builder = createFeedbackBuilder();
         let approved = 0;
@@ -206,6 +246,20 @@ export class ToolRegistry {
 
     getTools(): AggregatedTool[] {
         return this.aggregatedTools;
+    }
+
+    getResources(): AggregatedResource[] {
+        return this.aggregatedResources;
+    }
+
+    getResourcesByVertical(verticalName: string): AggregatedResource[] {
+        return this.aggregatedResources.filter(
+            (r) => r.verticalName === verticalName,
+        );
+    }
+
+    findResource(uri: string): AggregatedResource | undefined {
+        return this.aggregatedResources.find((r) => r.uri === uri);
     }
 
     getToolsByVertical(verticalName: string): AggregatedTool[] {
@@ -259,6 +313,20 @@ export class ToolRegistry {
         }
     }
 
+    async readResource(uri: string): Promise<unknown> {
+        const aggregated = this.findResource(uri);
+
+        if (!aggregated) {
+            throw new Error(`Resource not found: ${uri}`);
+        }
+
+        console.log(
+            `[registry] reading resource ${uri} from vertical ${aggregated.verticalName}`,
+        );
+
+        return aggregated.client.readResource({ uri });
+    }
+
     getFeedbackReport(verticalName: string): FeedbackReport | undefined {
         return this.feedbackReports.get(verticalName);
     }
@@ -276,6 +344,7 @@ export class ToolRegistry {
         connected: number;
         disabled: number;
         tools: number;
+        resources: number;
     } {
         let connected = 0;
         let disabled = 0;
@@ -293,6 +362,7 @@ export class ToolRegistry {
             connected,
             disabled,
             tools: this.aggregatedTools.length,
+            resources: this.aggregatedResources.length,
         };
     }
 
