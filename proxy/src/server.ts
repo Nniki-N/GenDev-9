@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createServer, type IncomingHttpHeaders } from "node:http";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import {
@@ -8,16 +8,34 @@ import {
     ReadResourceRequestSchema,
     type CallToolResult,
 } from "@modelcontextprotocol/sdk/types.js";
-import { PROXY_NAME, PROXY_VERSION, loadVerticalConfigs } from "./config.js";
+import {
+    PROXY_NAME,
+    PROXY_VERSION,
+    loadVerticalConfigs,
+    getVerticalQAKey,
+} from "./config.js";
 import { ToolRegistry } from "./registry.js";
 import { HealthMonitor } from "./health.js";
 import { serveDashboard } from "./dashboardServer.js";
+import { logStartupBanner } from "./startupLog.js";
 
 const PORT = parseInt(process.env.PORT ?? "3000");
 const MCP_PATH = "/mcp";
 
 const registry = new ToolRegistry();
 const healthMonitor = new HealthMonitor(registry, 30000);
+
+function extractQAKey(headers: IncomingHttpHeaders): string | undefined {
+    const auth = headers["authorization"];
+    if (typeof auth === "string" && auth.startsWith("Bearer ")) {
+        return auth.slice(7);
+    }
+    const xKey = headers["x-qa-key"];
+    if (typeof xKey === "string") {
+        return xKey;
+    }
+    return undefined;
+}
 
 async function createProxyMcpServer(
     scopeVertical?: string,
@@ -113,7 +131,7 @@ const httpServer = createServer(async (req, res) => {
         return;
     }
 
-    if (url.pathname === "/dashboard") {
+    if (url.pathname.startsWith("/dashboard")) {
         serveDashboard(req, res);
         return;
     }
@@ -162,6 +180,18 @@ const httpServer = createServer(async (req, res) => {
     if (scopeMatch) {
         isMcpPath = true;
         scopeVertical = scopeMatch[1];
+
+        const requiredKey = getVerticalQAKey(scopeVertical);
+        const providedKey = extractQAKey(req.headers);
+        if (requiredKey && providedKey !== requiredKey) {
+            res.writeHead(401, {
+                "WWW-Authenticate": 'Bearer realm="vertical-qa"',
+                "Content-Type": "text/plain",
+            }).end(
+                "Unauthorized: provide Authorization: Bearer <key> or x-qa-key: <key>",
+            );
+            return;
+        }
     }
 
     const MCP_METHODS = new Set(["POST", "GET", "DELETE"]);
@@ -218,13 +248,7 @@ async function main() {
 
         // prettier-ignore
         httpServer.listen(PORT, () => {
-            console.log(`[proxy] listening on http://localhost:${PORT}`);
-            console.log(`       MCP (all):    http://localhost:${PORT}/mcp`);
-            console.log(`       MCP (scoped): http://localhost:${PORT}/mcp/scope/hotels`);
-            console.log(`       Dashboard:    http://localhost:${PORT}/dashboard`);
-            console.log(`       Health:       http://localhost:${PORT}/api/health`);
-            console.log(`       Versions:     http://localhost:${PORT}/api/versions`);
-            console.log(`       Feedback:     http://localhost:${PORT}/api/feedback`);
+            logStartupBanner(PORT, configs);
         });
 
         process.on("SIGTERM", () => {

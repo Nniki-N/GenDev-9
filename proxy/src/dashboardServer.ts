@@ -18,7 +18,7 @@ export function serveDashboard(
     req: IncomingMessage,
     res: ServerResponse,
 ): void {
-    const urlPath = req.url ?? "/";
+    const urlPath = (req.url ?? "/").split("?")[0];
     const relativePath = urlPath.replace(/^\/dashboard\/?/, "") || "index.html";
     const filePath = join(DASHBOARD_DIR, relativePath);
 

@@ -22,7 +22,9 @@
         </script>
     </head>
 
-    <body class="bg-gray-950 text-gray-100 min-h-screen font-sans antialiased">
+    <body
+        class="bg-gray-950 text-gray-100 min-h-screen font-sans antialiased font-medium"
+    >
         <div id="root"></div>
         <script type="text/babel">
             const { useState, useEffect } = React;
@@ -68,9 +70,31 @@
                     disableReason,
                 } = vertical;
 
+                const [feedback, setFeedback] = React.useState(null);
+                const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+                const [feedbackLoading, setFeedbackLoading] =
+                    React.useState(false);
+
                 const lastCheckedLabel = lastCheck
                     ? new Date(lastCheck).toLocaleTimeString()
                     : "—";
+
+                async function loadFeedback() {
+                    if (feedback) {
+                        setFeedbackOpen((o) => !o);
+                        return;
+                    }
+                    setFeedbackLoading(true);
+                    try {
+                        const res = await fetch(`/api/feedback/${name}`);
+                        if (res.ok) {
+                            setFeedback(await res.json());
+                            setFeedbackOpen(true);
+                        }
+                    } finally {
+                        setFeedbackLoading(false);
+                    }
+                }
 
                 const statusLabel = disabled
                     ? "Disabled"
@@ -84,28 +108,12 @@
                       ? "text-green-400"
                       : "text-red-400";
 
-                const statusDot = disabled
-                    ? "bg-yellow-400"
-                    : reachable
-                      ? "bg-green-400"
-                      : "bg-red-400";
-
                 return (
-                    <div className="flex flex-col gap-4 py-5">
+                    <div className="flex flex-col gap-3 py-5">
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <span
-                                    className={`w-2 h-2 rounded-full ${statusDot}`}
-                                />
-                                <span className="font-medium text-white capitalize">
-                                    {name}
-                                </span>
-                                {version.verticalVersion && (
-                                    <span className="text-xs text-gray-600">
-                                        v{version.verticalVersion}
-                                    </span>
-                                )}
-                            </div>
+                            <span className="font-medium text-white capitalize">
+                                {name}
+                            </span>
                             <span
                                 className={`text-xs font-medium ${statusColor}`}
                             >
@@ -129,7 +137,9 @@
                                     Approved tools
                                 </span>
                                 <span className="text-sm text-gray-300">
-                                    {tools}
+                                    {conformance
+                                        ? `${conformance.approved} / ${conformance.approved + conformance.rejected}`
+                                        : tools}
                                 </span>
                             </div>
                             <div className="flex flex-col gap-0.5">
@@ -142,40 +152,116 @@
                             </div>
                         </div>
 
-                        {(conformance.rejected > 0 ||
-                            conformance.warnings > 0) && (
-                            <div className="flex items-center gap-2 flex-wrap">
-                                <ConformancePill
-                                    count={conformance.rejected}
-                                    label="rejected"
-                                    color="bg-red-950 text-red-400"
-                                />
-                                <ConformancePill
-                                    count={conformance.warnings}
-                                    label="warnings"
-                                    color="bg-yellow-950 text-yellow-400"
-                                />
-                                <a
-                                    href={`/api/feedback/${name}`}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-xs text-gray-500 hover:text-gray-300 underline underline-offset-2 transition-colors"
-                                >
-                                    View feedback →
-                                </a>
-                            </div>
-                        )}
-
-                        {!version.compatible && version.reason && (
-                            <span className="text-xs text-yellow-400 font-mono break-all">
-                                ⚠ {version.reason}
+                        {conformance && conformance.warnings > 0 && (
+                            <span className="text-xs text-yellow-500">
+                                {conformance.warnings} tool
+                                {conformance.warnings !== 1 ? "s" : ""} with
+                                warnings
                             </span>
                         )}
+
+                        {version && !version.compatible && (
+                            <span className="text-xs text-yellow-400 font-mono">
+                                Version mismatch: {version.reason}
+                            </span>
+                        )}
+
+                        {version &&
+                            version.compatible &&
+                            version.verticalVersion && (
+                                <span className="text-xs text-gray-600">
+                                    v{version.verticalVersion}
+                                </span>
+                            )}
 
                         {(error || disableReason) && (
                             <span className="text-xs text-red-400 font-mono break-all">
                                 {disableReason ?? error}
                             </span>
+                        )}
+
+                        <div className="flex items-center gap-4">
+                            <button
+                                onClick={loadFeedback}
+                                className="text-xs text-gray-500 hover:text-gray-300 transition-colors"
+                            >
+                                {feedbackLoading
+                                    ? "Loading..."
+                                    : feedbackOpen
+                                      ? "Hide feedback"
+                                      : "Show feedback"}
+                            </button>
+                            <a
+                                href={`/dashboard/vertical-report.html?vertical=${name}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs text-gray-500 hover:text-gray-300 underline underline-offset-2 transition-colors"
+                            >
+                                Open vertical report
+                            </a>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5 mt-1 p-3 bg-gray-900 rounded-lg">
+                            <span className="text-xs text-gray-500 uppercase tracking-wide">
+                                QA endpoint
+                            </span>
+                            <code className="text-xs text-indigo-400 break-all font-mono">
+                                /mcp/scope/{name}
+                            </code>
+                            <span className="text-xs text-gray-600">
+                                Connect ChatGPT or MCP Inspector to this URL to
+                                test only this vertical's tools. Set{" "}
+                                <code className="text-xs text-yellow-600">
+                                    VERTICAL_{name.toUpperCase()}_QA_KEY
+                                </code>{" "}
+                                env var to protect it.
+                            </span>
+                        </div>
+
+                        {feedbackOpen && feedback && (
+                            <div className="flex flex-col gap-2 mt-1">
+                                {feedback.tools.map((tool) => (
+                                    <div
+                                        key={tool.originalName}
+                                        className="flex flex-col gap-1"
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <span
+                                                className={`text-xs font-mono ${
+                                                    tool.status === "rejected"
+                                                        ? "text-red-400"
+                                                        : tool.status ===
+                                                            "approved_with_warnings"
+                                                          ? "text-yellow-400"
+                                                          : "text-green-400"
+                                                }`}
+                                            >
+                                                {tool.originalName}
+                                            </span>
+                                            <span className="text-xs text-gray-600">
+                                                {tool.status === "approved"
+                                                    ? "approved"
+                                                    : tool.status === "rejected"
+                                                      ? "rejected"
+                                                      : "warning"}
+                                            </span>
+                                        </div>
+                                        {tool.issues.map((issue, i) => (
+                                            <div
+                                                key={i}
+                                                className="pl-3 flex flex-col gap-0.5"
+                                            >
+                                                <span className="text-xs text-gray-400">
+                                                    {issue.message}
+                                                </span>
+                                                <span className="text-xs text-gray-600">
+                                                    → {issue.suggestion}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ))}
+                            </div>
                         )}
                     </div>
                 );

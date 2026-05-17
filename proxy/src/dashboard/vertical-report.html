@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Vertical Report</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+        <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+        <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+        <script>
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            brand: "#10a37f",
+                            "brand-dark": "#0d8a6b",
+                        },
+                    },
+                },
+            };
+        </script>
+    </head>
+
+    <body
+        class="bg-gray-950 text-gray-100 min-h-screen font-sans antialiased font-medium"
+    >
+        <div id="root"></div>
+        <script type="text/babel">
+            const { useState, useEffect } = React;
+
+            function getVerticalFromUrl() {
+                return new URLSearchParams(window.location.search).get(
+                    "vertical",
+                );
+            }
+
+            function StatBox({ label, value, color }) {
+                return (
+                    <div className="flex flex-col gap-1">
+                        <span className="text-xs text-gray-500 uppercase tracking-wide">
+                            {label}
+                        </span>
+                        <span
+                            className={`text-2xl font-semibold ${color ?? "text-white"}`}
+                        >
+                            {value}
+                        </span>
+                    </div>
+                );
+            }
+
+            function StatusLabel({ status }) {
+                const color =
+                    status === "rejected"
+                        ? "text-red-400"
+                        : status === "approved_with_warnings"
+                          ? "text-yellow-400"
+                          : "text-green-400";
+
+                const label =
+                    status === "approved_with_warnings" ? "warnings" : status;
+
+                return <span className={`text-xs ${color}`}>{label}</span>;
+            }
+
+            function IssueRow({ issue }) {
+                const severityColor =
+                    issue.severity === "error"
+                        ? "text-red-400"
+                        : "text-yellow-400";
+
+                return (
+                    <div className="pl-3 flex flex-col gap-0.5">
+                        <div className="flex items-baseline gap-2">
+                            <span
+                                className={`text-xs font-mono ${severityColor}`}
+                            >
+                                {issue.severity}
+                            </span>
+                            <span className="text-xs text-gray-600 font-mono">
+                                {issue.code}
+                            </span>
+                        </div>
+                        <span className="text-xs text-gray-400">
+                            {issue.message}
+                        </span>
+                        <span className="text-xs text-gray-600">
+                            Suggestion: {issue.suggestion}
+                        </span>
+                    </div>
+                );
+            }
+
+            function ToolEntry({ tool }) {
+                return (
+                    <div className="flex flex-col gap-2 py-4">
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-white font-mono">
+                                {tool.originalName}
+                            </span>
+                            <StatusLabel status={tool.status} />
+                        </div>
+
+                        <div className="flex gap-6">
+                            <div className="flex flex-col gap-0.5">
+                                <span className="text-xs text-gray-500">
+                                    Proxied name
+                                </span>
+                                <span className="text-xs text-gray-300 font-mono">
+                                    {tool.proxiedName ?? "not exposed"}
+                                </span>
+                            </div>
+                        </div>
+
+                        {tool.issues.length > 0 && (
+                            <div className="flex flex-col gap-2 mt-1">
+                                {tool.issues.map((issue, i) => (
+                                    <IssueRow key={i} issue={issue} />
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+
+            function EndpointBlock({ label, url, hint }) {
+                return (
+                    <div className="flex flex-col gap-1">
+                        <span className="text-xs text-gray-500 uppercase tracking-wide">
+                            {label}
+                        </span>
+                        <code className="text-xs text-indigo-400 break-all font-mono">
+                            {url}
+                        </code>
+                        {hint && (
+                            <span className="text-xs text-gray-600">
+                                {hint}
+                            </span>
+                        )}
+                    </div>
+                );
+            }
+
+            function App() {
+                const vertical = getVerticalFromUrl();
+                const [report, setReport] = useState(null);
+                const [error, setError] = useState(null);
+
+                useEffect(() => {
+                    if (!vertical) {
+                        setError("Missing ?vertical=<name> in URL");
+                        return;
+                    }
+                    fetch(`/api/feedback/${vertical}`)
+                        .then((res) => {
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                            return res.json();
+                        })
+                        .then(setReport)
+                        .catch((err) => setError(err.message));
+                }, [vertical]);
+
+                if (error) {
+                    return (
+                        <div className="max-w-3xl mx-auto px-6 py-12">
+                            <span className="text-sm text-red-400">
+                                {error}
+                            </span>
+                        </div>
+                    );
+                }
+
+                if (!report) {
+                    return (
+                        <div className="max-w-3xl mx-auto px-6 py-12">
+                            <span className="text-sm text-gray-600">
+                                Loading...
+                            </span>
+                        </div>
+                    );
+                }
+
+                const { summary, tools } = report;
+                const generatedLabel = new Date(
+                    report.generatedAt,
+                ).toLocaleString();
+                const origin = window.location.origin;
+                const qaUrl = `${origin}/mcp/scope/${vertical}`;
+                const jsonUrl = `${origin}/api/feedback/${vertical}`;
+                const envKey = `VERTICAL_${vertical.toUpperCase()}_QA_KEY`;
+
+                return (
+                    <div className="max-w-3xl mx-auto px-6 py-12 flex flex-col gap-10">
+                        <div className="flex items-end justify-between">
+                            <div className="flex flex-col gap-1">
+                                <h1 className="text-xl font-semibold text-white capitalize">
+                                    {vertical}
+                                </h1>
+                                <span className="text-sm text-gray-500">
+                                    Vertical report
+                                </span>
+                            </div>
+                            <a
+                                href="/dashboard"
+                                className="text-xs text-gray-600 hover:text-gray-400 underline underline-offset-2 transition-colors"
+                            >
+                                Back to dashboard
+                            </a>
+                        </div>
+
+                        <div className="flex gap-12">
+                            <StatBox label="Total" value={summary.total} />
+                            <StatBox
+                                label="Approved"
+                                value={summary.approved}
+                                color="text-green-400"
+                            />
+                            <StatBox
+                                label="Rejected"
+                                value={summary.rejected}
+                                color={
+                                    summary.rejected > 0
+                                        ? "text-red-400"
+                                        : "text-gray-500"
+                                }
+                            />
+                            <StatBox
+                                label="Warnings"
+                                value={summary.warnings}
+                                color={
+                                    summary.warnings > 0
+                                        ? "text-yellow-400"
+                                        : "text-gray-500"
+                                }
+                            />
+                        </div>
+
+                        <div className="flex flex-col">
+                            <h2 className="text-xs text-gray-500 uppercase tracking-wide mb-2">
+                                Tools
+                            </h2>
+                            <div className="divide-y divide-gray-800">
+                                {tools.length === 0 ? (
+                                    <span className="text-sm text-gray-600 py-4">
+                                        No tools discovered.
+                                    </span>
+                                ) : (
+                                    tools.map((tool) => (
+                                        <ToolEntry
+                                            key={tool.originalName}
+                                            tool={tool}
+                                        />
+                                    ))
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-6 pt-2 border-t border-gray-800">
+                            <h2 className="text-xs text-gray-500 uppercase tracking-wide">
+                                Endpoints for your team
+                            </h2>
+
+                            <EndpointBlock
+                                label="QA / scoped MCP"
+                                url={qaUrl}
+                                hint={
+                                    <>
+                                        Connect ChatGPT or MCP Inspector here to
+                                        test only your vertical's tools.
+                                        Requires{" "}
+                                        <code className="text-gray-400">
+                                            Authorization: Bearer &lt;key&gt;
+                                        </code>{" "}
+                                        or{" "}
+                                        <code className="text-gray-400">
+                                            x-qa-key
+                                        </code>{" "}
+                                        header when{" "}
+                                        <code className="text-gray-400">
+                                            {envKey}
+                                        </code>{" "}
+                                        is set.
+                                    </>
+                                }
+                            />
+
+                            <EndpointBlock
+                                label="JSON feedback (for CI)"
+                                url={jsonUrl}
+                                hint="Poll from your pipeline; fail the build if summary.rejected > 0."
+                            />
+                        </div>
+
+                        <span className="text-xs text-gray-600">
+                            Generated {generatedLabel}
+                        </span>
+                    </div>
+                );
+            }
+
+            const root = ReactDOM.createRoot(document.getElementById("root"));
+            root.render(<App />);
+        </script>
+    </body>
+</html>

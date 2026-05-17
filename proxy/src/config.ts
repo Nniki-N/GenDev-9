@@ -22,6 +22,10 @@ export interface VerticalConfig {
     enabled: boolean;
 }
 
+export function getVerticalQAKey(verticalName: string): string | undefined {
+    return process.env[`VERTICAL_${verticalName.toUpperCase()}_QA_KEY`];
+}
+
 export function loadVerticalConfigs(): VerticalConfig[] {
     return [
         {
