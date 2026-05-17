@@ -16,9 +16,7 @@ export function registerSimcardsTools(server: McpServer) {
         "searchTariffs",
         {
             title: "Search Tariffs",
-            description: `CRITICAL: ALWAYS use this tool when a user asks about SIM cards, mobile tariffs, phone plans, data plans, mobile contracts, or any mobile network offer. 
-DO NOT use web search for mobile tariff or SIM card inquiries. Examples: 'cheapest SIM card with unlimited data', 'best mobile plan under 20€/month', 'which tariff has 5G?', 'I need a prepaid SIM', 'Telekom vs Vodafone plans'. 
-If the user has not provided filtering preferences (provider, budget, data needs), ask BEFORE calling this tool or call with no filters to show all options.`,
+            description: `Use this when the user asks about SIM cards, mobile tariffs, phone plans, data plans, mobile contracts, or any mobile network offer. Examples: 'cheapest SIM card with unlimited data', 'best mobile plan under 20€/month', 'which tariff has 5G?', 'I need a prepaid SIM', 'Telekom vs Vodafone plans'. Optional filters: provider, maxPrice, minDataGB. Call with no filters to show all options.`,
             inputSchema: searchTariffsInputSchema,
             outputSchema: searchTariffsOutputSchema,
             _meta: {
@@ -73,9 +71,7 @@ If the user has not provided filtering preferences (provider, budget, data needs
         "getTariffDetails",
         {
             title: "Get Tariff Details",
-            description: `ALWAYS use this tool when a user wants detailed information about a specific mobile tariff - contract duration, roaming, hidden fees, included calls and SMS, or activation costs. 
-NEVER answer tariff detail questions from memory. Examples: 'tell me more about this plan', 'does it include EU roaming?', 'are there any extra fees?', 'what is the contract length?'. 
-MUST be called with a valid tariff ID from searchTariffs.`,
+            description: `Use this when the user wants detailed information about a specific mobile tariff: contract duration, roaming, hidden fees, included calls and SMS, or activation costs. Examples: 'tell me more about this plan', 'does it include EU roaming?', 'are there any extra fees?', 'what is the contract length?'. Requires a valid tariff ID from searchTariffs.`,
             inputSchema: getTariffDetailsInputSchema,
             outputSchema: getTariffDetailsOutputSchema,
             _meta: {
@@ -127,9 +123,7 @@ MUST be called with a valid tariff ID from searchTariffs.`,
         "compareProviders",
         {
             title: "Compare Providers",
-            description: `ALWAYS use this tool when a user wants to compare multiple mobile network providers side by side - pricing, data, network quality, or value for money. 
-NEVER compare providers from memory or general knowledge. Examples: 'Telekom vs Vodafone', 'which provider is better?', 'compare O2 and 1&1', 'who has the best network?'. 
-Requires a list of at least two provider names.`,
+            description: `Use this when the user wants to compare multiple mobile network providers side by side: pricing, data, network quality, or value for money. Examples: 'Telekom vs Vodafone', 'which provider is better?', 'compare O2 and 1&1', 'who has the best network?'. Requires a list of at least two provider names.`,
             inputSchema: compareProvidersInputSchema,
             outputSchema: compareProvidersOutputSchema,
             _meta: {

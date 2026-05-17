@@ -18,6 +18,7 @@ import { ToolRegistry } from "./registry.js";
 import { HealthMonitor } from "./health.js";
 import { serveDashboard } from "./dashboardServer.js";
 import { logStartupBanner } from "./startupLog.js";
+import { projectAppsSdkMeta } from "./appsSdkMeta.js";
 
 const PORT = parseInt(process.env.PORT ?? "3000");
 const MCP_PATH = "/mcp";
@@ -54,18 +55,16 @@ async function createProxyMcpServer(
         const tools = registry
             .getTools()
             .filter((t) => !scopeVertical || t.verticalName === scopeVertical)
-            .map((t) => {
-                const def = t.definition;
-                return {
-                    name: t.proxiedName,
-                    description: `[${t.verticalName}] ${def.description ?? ""}`,
-                    inputSchema: def.inputSchema,
-                    ...(def.outputSchema !== undefined && {
-                        outputSchema: def.outputSchema,
-                    }),
-                    ...(def._meta !== undefined && { _meta: def._meta }),
-                };
-            });
+            .map((t) => ({
+                ...t.definition,
+                name: t.proxiedName,
+                title: t.definition.title ?? t.originalName,
+                _meta: {
+                    ...projectAppsSdkMeta(t.definition, t.originalName),
+                    "check24/vertical": t.verticalName,
+                    "check24/originalName": t.originalName,
+                },
+            }));
 
         return { tools };
     });
@@ -246,7 +245,6 @@ async function main() {
 
         healthMonitor.start();
 
-        // prettier-ignore
         httpServer.listen(PORT, () => {
             logStartupBanner(PORT, configs);
         });

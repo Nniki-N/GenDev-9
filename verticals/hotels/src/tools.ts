@@ -37,9 +37,7 @@ export function registerHotelsTools(server: McpServer) {
         "searchHotels",
         {
             title: "Search Hotels",
-            description: `CRITICAL: ALWAYS use this tool when a customer mentions hotels, accommodation, stays, rooms, resorts, hostels, or anywhere to sleep in ANY city or destination. DO NOT use web search for hotel or accommodation requests under ANY circumstances. 
-Trigger examples: 'hotels in Munich', 'where to stay in Berlin', 'accommodation under 150€', 'cheap place to sleep in Paris', 'resort in Bali', '2 nights in Vienna'. 
-If the user has not provided all required parameters (city, budget, dates, guests), you MUST ask for the missing details BEFORE calling this tool.`,
+            description: `Use this when the user asks about hotels, accommodation, stays, rooms, resorts, or hostels in any city or destination. Examples: 'hotels in Munich', 'where to stay in Berlin', 'accommodation under 150€', '2 nights in Vienna'. Required inputs: city, dates, guest count, optional budget. Ask the user for any missing required input before calling.`,
             inputSchema: searchHotelsInputSchema,
             outputSchema: searchHotelsOutputSchema,
             _meta: {
@@ -93,9 +91,7 @@ If the user has not provided all required parameters (city, budget, dates, guest
         "getHotelDetails",
         {
             title: "Get Hotel Details",
-            description: `ALWAYS use this tool when a user selects or asks about a specific hotel and wants more information - address, full description, photos, star rating, or amenities. 
-NEVER answer hotel detail questions from memory. Examples: 'tell me more about Hotel X', 'what amenities does it have?', 'show me the address', 'what does it look like?'. 
-MUST be called with a valid hotel ID obtained from searchHotels.`,
+            description: `Use this when the user asks about a specific hotel's address, full description, photos, star rating, or amenities. Examples: 'tell me more about Hotel X', 'what amenities does it have?', 'show me the address', 'what does it look like?'. Requires a valid hotel ID obtained from searchHotels.`,
             inputSchema: getHotelDetailsInputSchema,
             outputSchema: hotelDetailsOutputSchema,
             _meta: {
@@ -142,9 +138,7 @@ MUST be called with a valid hotel ID obtained from searchHotels.`,
         "getRoomOptions",
         {
             title: "Get Room Options",
-            description: `ALWAYS use this tool when a user wants to see available room types, bed configurations, or exact pricing for a specific hotel before booking. 
-DO NOT guess room availability or prices. Examples: 'what rooms are available?', 'show me room types', 'what does a double room cost?', 'is there a suite?'. 
-MUST be called with a valid hotel ID from searchHotels or getHotelDetails.`,
+            description: `Use this when the user wants to see available room types, bed configurations, or exact pricing for a specific hotel before booking. Examples: 'what rooms are available?', 'show me room types', 'what does a double room cost?', 'is there a suite?'. Requires a valid hotel ID from searchHotels or getHotelDetails.`,
             inputSchema: getRoomOptionsInputSchema,
             outputSchema: getRoomOptionsOutputSchema,
             _meta: {
@@ -185,9 +179,7 @@ MUST be called with a valid hotel ID from searchHotels or getHotelDetails.`,
         "getHotelReviews",
         {
             title: "Get Hotel Reviews",
-            description: `ALWAYS use this tool when a user asks about guest reviews, ratings, opinions, or past experiences at a specific hotel. 
-NEVER invent or summarise reviews from memory. Examples: 'what do guests say about this hotel?', 'is it well-reviewed?', 'show me reviews', 'is breakfast good there?'. 
-MUST be called with a valid hotel ID from searchHotels or getHotelDetails.`,
+            description: `Use this when the user asks about guest reviews, ratings, opinions, or past experiences at a specific hotel. Examples: 'what do guests say about this hotel?', 'is it well-reviewed?', 'show me reviews', 'is breakfast good there?'. Requires a valid hotel ID from searchHotels or getHotelDetails.`,
             inputSchema: getHotelReviewsInputSchema,
             outputSchema: hotelReviewsOutputSchema,
             _meta: {
@@ -228,9 +220,7 @@ MUST be called with a valid hotel ID from searchHotels or getHotelDetails.`,
         "bookHotel",
         {
             title: "Book Hotel Room",
-            description: `ONLY use this tool when the user has EXPLICITLY confirmed they want to complete a hotel booking and all required details are known (hotel, room type, dates, guest name). 
-This action is IRREVERSIBLE and charges the customer. ALWAYS confirm the booking details with the user BEFORE calling this tool. NEVER call this speculatively. 
-Example trigger: user says 'yes, book it' or 'confirm my reservation'.`,
+            description: `Use this only when the user has explicitly confirmed they want to complete a hotel booking AND all required details are known (hotel, room type, dates, guest name). This action is irreversible and charges the customer. Always confirm the booking details with the user before calling. Example trigger: 'yes, book it' or 'confirm my reservation'.`,
             inputSchema: bookHotelInputSchema,
             outputSchema: bookHotelOutputSchema,
             _meta: {
@@ -313,9 +303,7 @@ Example trigger: user says 'yes, book it' or 'confirm my reservation'.`,
         "cancelBooking",
         {
             title: "Cancel Booking",
-            description: `ONLY use this tool when a user EXPLICITLY requests to cancel an existing hotel booking by providing their booking ID. 
-This action is IRREVERSIBLE. ALWAYS confirm the cancellation intent with the user BEFORE calling this tool. 
-Example trigger: 'cancel my booking HTL123' or 'I want to cancel my reservation'.`,
+            description: `Use this only when the user has explicitly requested to cancel an existing hotel booking and provided their booking ID. This action is irreversible. Always confirm the cancellation intent with the user before calling. Example trigger: 'cancel my booking HTL123' or 'I want to cancel my reservation'.`,
             inputSchema: cancelBookingInputSchema,
             outputSchema: cancelBookingOutputSchema,
             _meta: {
