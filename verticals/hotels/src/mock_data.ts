@@ -34,4 +34,6 @@ interface Hotel {
 export const MOCK_HOTEL_BOOKINGS: Record<string, any> = {};
 
 const jsonPath = path.resolve(process.cwd(), "src/mock_data.json");
-export const MOCK_HOTELS: Hotel[] = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
+export const MOCK_HOTELS: Hotel[] = JSON.parse(
+    fs.readFileSync(jsonPath, "utf-8"),
+);

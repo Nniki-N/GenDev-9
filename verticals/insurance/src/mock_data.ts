@@ -16,4 +16,6 @@ interface InsurancePolicy {
 }
 
 const jsonPath = path.resolve(process.cwd(), "src/mock_data.json");
-export const MOCK_POLICIES: InsurancePolicy[] = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
+export const MOCK_POLICIES: InsurancePolicy[] = JSON.parse(
+    fs.readFileSync(jsonPath, "utf-8"),
+);

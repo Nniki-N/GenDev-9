@@ -1,0 +1,12 @@
+{
+    "name": "mcp-monorepo-root",
+    "version": "1.0.0",
+    "private": true,
+    "workspaces": [
+        "shared",
+        "hotels",
+        "flights",
+        "simcards",
+        "insurance"
+    ]
+}

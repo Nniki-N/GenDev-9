@@ -20,4 +20,6 @@ interface Tariff {
 export const MOCK_ORDERS: Record<string, any> = {};
 
 const jsonPath = path.resolve(process.cwd(), "src/mock_data.json");
-export const MOCK_TARIFFS: Tariff[] = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
+export const MOCK_TARIFFS: Tariff[] = JSON.parse(
+    fs.readFileSync(jsonPath, "utf-8"),
+);

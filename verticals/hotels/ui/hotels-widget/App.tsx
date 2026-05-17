@@ -5,10 +5,6 @@ declare global {
         openai?: {
             toolOutput?: unknown;
             toolInput?: unknown;
-            callTool?: (
-                name: string,
-                args: Record<string, unknown>,
-            ) => Promise<unknown>;
         };
     }
 }
@@ -77,6 +73,20 @@ function useHotelData(): HotelData | null {
     return data;
 }
 
+function sendUserMessage(text: string) {
+    window.parent.postMessage(
+        {
+            jsonrpc: "2.0",
+            method: "ui/message",
+            params: {
+                role: "user",
+                content: [{ type: "text", text }],
+            },
+        },
+        "*",
+    );
+}
+
 function stars(rating5: number): string {
     const full = Math.round(rating5);
     return "★".repeat(full) + "☆".repeat(Math.max(0, 5 - full));
@@ -85,54 +95,14 @@ function stars(rating5: number): string {
 function HotelCard({ hotel }: { hotel: Hotel }) {
     const [imageError, setImageError] = useState(false);
 
-    const handleDetails = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        window.parent.postMessage(
-            {
-                jsonrpc: "2.0",
-                method: "ui/message",
-                params: {
-                    role: "user",
-                    content: [
-                        {
-                            type: "text",
-                            text: `Show me details for hotel ${hotel.id} (${hotel.name})`,
-                        },
-                    ],
-                },
-            },
-            "*",
-        );
-    };
-
-    const handleBook = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        window.parent.postMessage(
-            {
-                jsonrpc: "2.0",
-                method: "ui/message",
-                params: {
-                    role: "user",
-                    content: [
-                        {
-                            type: "text",
-                            text: `Show room options for hotel ${hotel.id} (${hotel.name})`,
-                        },
-                    ],
-                },
-            },
-            "*",
-        );
-    };
-
-    const fallbackSvgBackground =
+    const fallbackSvg =
         "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='%23e5e7eb'/><path d='M30 70 L50 40 L70 70 Z' fill='%239ca3af'/><circle cx='65' cy='35' r='6' fill='%239ca3af'/></svg>";
 
     return (
         <div className="flex-none w-[240px] rounded-xl overflow-hidden bg-white border border-gray-200 shadow-sm flex flex-col">
             <div className="w-full aspect-square relative bg-gray-200 shrink-0">
                 <img
-                    src={imageError ? fallbackSvgBackground : hotel.imageUrl}
+                    src={imageError ? fallbackSvg : hotel.imageUrl}
                     alt={hotel.name}
                     className="w-full h-full object-cover"
                     onError={() => setImageError(true)}
@@ -144,11 +114,9 @@ function HotelCard({ hotel }: { hotel: Hotel }) {
                     <h3 className="font-bold text-sm text-black line-clamp-1 mb-0.5">
                         {hotel.name}
                     </h3>
-
                     <p className="text-xs text-black line-clamp-1 mb-1">
                         {hotel.address}
                     </p>
-
                     <div className="flex items-center gap-1 text-xs text-black">
                         <span className="tracking-wider font-bold">
                             {stars(hotel.rating)}
@@ -161,13 +129,23 @@ function HotelCard({ hotel }: { hotel: Hotel }) {
 
                 <div className="grid grid-cols-2 gap-2 shrink-0">
                     <button
-                        onClick={handleDetails}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            sendUserMessage(
+                                `Tell me more about ${hotel.name}: description, amenities, and address.`,
+                            );
+                        }}
                         className="py-2 px-1 text-center bg-white hover:bg-black hover:text-white text-black text-xs font-bold rounded-lg border border-black transition-colors cursor-pointer"
                     >
                         Mehr Infos
                     </button>
                     <button
-                        onClick={handleBook}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            sendUserMessage(
+                                `Show me the available room options and pricing for ${hotel.name}.`,
+                            );
+                        }}
                         className="py-2 px-1 text-center bg-black hover:bg-gray-900 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
                     >
                         Buchen
