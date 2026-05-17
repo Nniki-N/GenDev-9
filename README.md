@@ -6,19 +6,18 @@ A single ChatGPT-facing MCP proxy that aggregates four mocked vertical MCP serve
 
 | What | URL |
 |---|---|
-| Demo video (max 5 min) | _TODO: paste link here_ |
+| Demo video (max 5 min) | https://drive.google.com/file/d/1Ik8_WbvcCwq3iAsbJsfDSHgZPpnVWYkC/view?usp=drive_link |
 | Public proxy MCP (for ChatGPT / MCP Inspector) | https://mcp-proxy-858792432432.us-central1.run.app/mcp |
 | Operator dashboard | https://mcp-proxy-858792432432.us-central1.run.app/dashboard |
 | Vertical report (per team) | https://mcp-proxy-858792432432.us-central1.run.app/dashboard/vertical-report.html?vertical=hotels |
-| Any extra link | _TODO: paste here if needed_ |
 
 ## Hosting
 
 The proxy and the four vertical MCPs are deployed on Google Cloud Run. Cloud Run is a serverless container platform, which means each service scales to zero instances when idle. This affects reachability in one specific way: the very first request after a quiet period triggers a cold start (typically a few seconds for the proxy plus a similar delay on each vertical the registry refreshes against), so the first prompt in a fresh ChatGPT session or MCP Inspector connection may pause briefly before tools appear. Subsequent calls return in normal latency. ChatGPT and MCP Inspector handle the delay transparently; no retry is needed.
 
-Cloud Run gives us HTTPS by default (required by ChatGPT connectors), routes Streamable HTTP cleanly, and lets the proxy and each vertical scale independently. The trade-off is the scale-to-zero cold start above. If reviewers find the cold start annoying we can set `min-instances=1` on the proxy service; for a free-tier demo I kept it at zero.
+Cloud Run gives us HTTPS by default (required by ChatGPT connectors), routes Streamable HTTP cleanly, and lets the proxy and each vertical scale independently.
 
-## Mandatory deliverables, mapped
+## Mandatory deliverables
 
 | Requirement | Where |
 |---|---|
