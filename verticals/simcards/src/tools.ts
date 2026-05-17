@@ -6,8 +6,9 @@ import {
     getTariffDetailsInputSchema,
     searchTariffsInputSchema,
     searchTariffsOutputSchema,
-    tariffDetailsOutputSchema,
+    getTariffDetailsOutputSchema,
 } from "./schemas.js";
+import { MOCK_TARIFFS } from "./mock_data.js";
 
 export function registerSimcardsTools(server: McpServer) {
     registerAppTool(
@@ -15,7 +16,8 @@ export function registerSimcardsTools(server: McpServer) {
         "searchTariffs",
         {
             title: "Search Tariffs",
-            description: "Search for mobile phone tariffs",
+            description:
+                "Use this when users need to query mobile tariffs, check network cellular brands, or filtering pricing scales.",
             inputSchema: searchTariffsInputSchema,
             outputSchema: searchTariffsOutputSchema,
             _meta: {
@@ -25,45 +27,39 @@ export function registerSimcardsTools(server: McpServer) {
             },
         },
         async (args) => {
-            const provider = args?.provider;
-            const maxPrice = args?.maxPrice;
+            const provider = args?.provider as string | undefined;
+            const maxPrice = args?.maxPrice as number | undefined;
+            const minDataGB = args?.minDataGB as number | undefined;
 
-            let tariffs = [
-                {
-                    id: "t1",
-                    provider: "Vodafone",
-                    name: "SmartStart M",
-                    price: 24.99,
-                    dataGB: 10,
-                },
-                {
-                    id: "t2",
-                    provider: "Telekom",
-                    name: "Magenta Mobile S",
-                    price: 19.99,
-                    dataGB: 5,
-                },
-                {
-                    id: "t3",
-                    provider: "O2",
-                    name: "Free M",
-                    price: 17.99,
-                    dataGB: 10,
-                },
-            ];
+            let filtered = MOCK_TARIFFS;
 
             if (provider) {
-                tariffs = tariffs.filter((t) =>
+                filtered = filtered.filter((t) =>
                     t.provider.toLowerCase().includes(provider.toLowerCase()),
                 );
             }
 
             if (maxPrice !== undefined) {
-                tariffs = tariffs.filter((t) => t.price <= maxPrice);
+                filtered = filtered.filter((t) => t.price <= maxPrice);
             }
 
-            const result = { tariffs };
+            if (minDataGB !== undefined) {
+                filtered = filtered.filter((t) => t.dataGB >= minDataGB);
+            }
 
+            const sanitizedTarrifs = filtered.map((t) => ({
+                id: t.id,
+                provider: t.provider,
+                providerLogoUrl: t.providerLogoUrl,
+                name: t.name,
+                price: t.price,
+                currency: t.currency,
+                dataGB: t.dataGB,
+                networkType: t.networkType,
+                contractDurationMonths: t.contractDurationMonths,
+            }));
+
+            const result = { tariffs: sanitizedTarrifs };
             return {
                 content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
@@ -76,9 +72,10 @@ export function registerSimcardsTools(server: McpServer) {
         "getTariffDetails",
         {
             title: "Get Tariff Details",
-            description: "Get details about a specific tariff",
+            description:
+                "Use this when a user selects a specific plan and wants to see hidden fees, contract run lengths, or roaming options.",
             inputSchema: getTariffDetailsInputSchema,
-            outputSchema: tariffDetailsOutputSchema,
+            outputSchema: getTariffDetailsOutputSchema,
             _meta: {
                 readOnlyHint: true,
                 openWorldHint: false,
@@ -86,22 +83,34 @@ export function registerSimcardsTools(server: McpServer) {
             },
         },
         async (args) => {
-            const tariffId = args?.tariffId;
-
-            if (!tariffId) {
+            const tariff = MOCK_TARIFFS.find((t) => t.id === args?.tariffId);
+            if (!tariff) {
+                const failureResult = {
+                    success: false,
+                    error: `Tariff entry not found for ID: "${args?.tariffId}".`,
+                };
                 return {
-                    content: [{ type: "text", text: "Missing tariffId" }],
+                    content: [
+                        { type: "text", text: `Error: ${failureResult.error}` },
+                    ],
+                    structuredContent: failureResult,
                 };
             }
 
             const result = {
-                id: tariffId,
-                provider: "Vodafone",
-                name: "SmartStart M",
-                price: 24.99,
-                dataGB: 10,
-                calls: "Unlimited",
-                sms: "Unlimited",
+                success: true,
+                id: tariff.id,
+                provider: tariff.provider,
+                name: tariff.name,
+                price: tariff.price,
+                currency: tariff.currency,
+                dataGB: tariff.dataGB,
+                networkType: tariff.networkType,
+                contractDurationMonths: tariff.contractDurationMonths,
+                callsAndSms: tariff.callsAndSms,
+                euRoaming: tariff.euRoaming,
+                activationFee: tariff.activationFee,
+                description: tariff.description,
             };
 
             return {
@@ -116,7 +125,8 @@ export function registerSimcardsTools(server: McpServer) {
         "compareProviders",
         {
             title: "Compare Providers",
-            description: "Compare tariffs across providers",
+            description:
+                "Use this when users want a clean structured cross-comparison analysis of capabilities between corporate providers.",
             inputSchema: compareProvidersInputSchema,
             outputSchema: compareProvidersOutputSchema,
             _meta: {
@@ -126,23 +136,18 @@ export function registerSimcardsTools(server: McpServer) {
             },
         },
         async (args) => {
-            const providers: string[] = args?.providers ?? [];
+            const providers: string[] = (args?.providers as string[]) || [];
 
             const comparison = providers.map((p) => ({
                 provider: p,
-                bestPrice: Math.round((Math.random() * 30 + 10) * 100) / 100,
-                bestData: Math.floor(Math.random() * 20) + 5,
+                bestPrice: Math.round((Math.random() * 15 + 10) * 100) / 100,
+                bestData: Math.floor(Math.random() * 100) + 20,
+                networkScore: "Excellent (A)",
             }));
 
             const result = { comparison };
-
             return {
-                content: [
-                    {
-                        type: "text",
-                        text: JSON.stringify(result),
-                    },
-                ],
+                content: [{ type: "text", text: JSON.stringify(result) }],
                 structuredContent: result,
             };
         },
